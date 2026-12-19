@@ -1,0 +1,30 @@
+{
+  "site": {
+    "title": "HTML Pages Gallery",
+    "description": "Kho lưu trữ các trang HTML độc lập. Thêm page = thêm 1 dòng vào file này.",
+    "author": "truongsontung"
+  },
+  "pages": [
+    {
+      "title": "Toán 9 - Đồ thị Parabol",
+      "file": "pages/toan-9-do-thi-parabol.html",
+      "description": "Bài giảng đồ thị hàm số bậc hai, dạng chuẩn và cách vẽ.",
+      "tags": ["toán", "lớp 9", "đồ thị"],
+      "date": "2026-01-05"
+    },
+    {
+      "title": "Động cơ V8",
+      "file": "pages/v8-engine.html",
+      "description": "Cấu trúc và nguyên lý hoạt động của động cơ V8.",
+      "tags": ["kỹ thuật", "động cơ"],
+      "date": "2026-01-12"
+    },
+    {
+      "title": "Động học chiếc lá",
+      "file": "pages/dong-hoc-chiec-la.html",
+      "description": "Mô phỏng chuyển động rơi lắc của lá theo thời gian.",
+      "tags": ["vật lý", "mô phỏng"],
+      "date": "2026-01-18"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML Pages Gallery</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card-hover:#1e2230;
+    --text:#e6e8ee; --muted:#9aa3b2; --accent:#4f8cff;
+    --border:#262b36;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:48px 20px 80px;
+    background:var(--bg); color:var(--text);
+    font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:32px}
+  header p{margin:0;color:var(--muted)}
+  .toolbar{display:flex;gap:12px;margin:28px 0 20px;flex-wrap:wrap}
+  input[type=search]{
+    flex:1;min-width:220px;padding:11px 14px;border-radius:10px;
+    background:var(--card);border:1px solid var(--border);color:var(--text);font-size:15px;
+  }
+  input[type=search]:focus{outline:none;border-color:var(--accent)}
+  #count{align-self:center;color:var(--muted);font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  a.card{
+    display:block;padding:18px;border-radius:14px;text-decoration:none;
+    background:var(--card);border:1px solid var(--border);
+    transition:transform .15s ease,border-color .15s ease,background .15s ease;
+  }
+  a.card:hover{transform:translateY(-3px);border-color:var(--accent);background:var(--card-hover)}
+  a.card h2{margin:0 0 8px;font-size:18px;color:var(--text)}
+  a.card p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+  .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{background:#232838;color:#a9c1ff;padding:2px 8px;border-radius:999px}
+  .empty,.error{
+    padding:28px;border:1px dashed var(--border);border-radius:14px;
+    color:var(--muted);text-align:center;
+  }
+  .error{border-color:#7a3030;color:#ffb4b4;background:#1d1416}
+  code{background:#232838;padding:2px 6px;border-radius:6px;font-size:13px}
+  footer{margin-top:48px;color:var(--muted);font-size:13px;text-align:center}
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="site-title">HTML Pages Gallery</h1>
+    <p id="site-desc">Danh sách các trang HTML độc lập trong repo này.</p>
+  </header>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Tìm theo tên, mô tả hoặc tag…" autocomplete="off">
+    <span id="count"></span>
+  </div>
+
+  <main id="list" class="grid" aria-live="polite"></main>
+
+  <footer>
+    Trang này tự sinh liên kết từ <code>pages.json</code> ·
+    <a href="pages.json">xem file JSON</a>
+  </footer>
+</div>
+
+<script>
+const DATA_URL = 'pages.json';
+const listEl = document.getElementById('list');
+const countEl = document.getElementById('count');
+const searchEl = document.getElementById('search');
+let pages = [];
+
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+
+function render(items){
+  countEl.textContent = items.length + '/' + pages.length + ' trang';
+  if (!items.length){
+    listEl.className = '';
+    listEl.innerHTML = '<div class="empty">Không tìm thấy trang nào.</div>';
+    return;
+  }
+  listEl.className = 'grid';
+  listEl.innerHTML = items.map(p => `
+    <a class="card" href="${esc(p.file)}">
+      <h2>${esc(p.title)}</h2>
+      <p>${esc(p.description || 'Không có mô tả.')}</p>
+      <div class="meta">
+        <span class="tags">${(p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</span>
+        <span>${esc(p.date || '')}</span>
+      </div>
+    </a>
+  `).join('');
+}
+
+function filter(){
+  const q = searchEl.value.trim().toLowerCase();
+  if (!q) return render(pages);
+  render(pages.filter(p =>
+    [p.title, p.description, p.file, ...(p.tags || [])]
+      .join(' ').toLowerCase().includes(q)
+  ));
+}
+
+searchEl.addEventListener('input', filter);
+
+fetch(DATA_URL)
+  .then(r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  })
+  .then(data => {
+    const site = data.site || {};
+    if (site.title) document.title = site.title;
+    document.getElementById('site-title').textContent = site.title || 'HTML Pages Gallery';
+    document.getElementById('site-desc').textContent = site.description || '';
+    pages = Array.isArray(data.pages) ? data.pages : [];
+    render(pages);
+  })
+  .catch(err => {
+    listEl.className = '';
+    listEl.innerHTML = `
+      <div class="error">
+        Không đọc được <code>${DATA_URL}</code> (${esc(err.message)}).<br><br>
+        Nếu mở file bằng <code>file://</code> trình duyệt sẽ chặn <code>fetch</code>.<br>
+        Hãy chạy một server tĩnh, ví dụ:<br><br>
+        <code>python3 -m http.server 8000</code><br><br>
+        rồi mở <code>http://localhost:8000</code>, hoặc bật GitHub Pages cho repo.
+      </div>`;
+  });
+</script>
+</body>
+</html>
