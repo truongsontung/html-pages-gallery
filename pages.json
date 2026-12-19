@@ -20,16 +20,16 @@
       "date": "2026-12-20"
     },
     {
-      "id": "dong-co-v8-mo-phong-3d",
-      "title": "Động cơ V8 – Mô phỏng 3D tương tác",
-      "description": "Mô phỏng động cơ V8 bốn kỳ: quan sát chuyển động 3D, các kỳ nạp–nén–nổ–xả, thông số vận hành và âm thanh động cơ tổng hợp.",
-      "file": "pages/dong-co-v8-mo-phong-3d.html",
+      "id": "scientific-visualizer-v8",
+      "title": "Động cơ V8 – Scientific Visualizer (bản FIXED2)",
+      "description": "Bản sửa lỗi của trang mô phỏng V8: chuyển động scientific 3D, tiếng Việt, có âm thanh động cơ.",
+      "file": "pages/scientific-visualizer-v8.html",
       "tags": [
         "Động cơ V8",
         "Cơ khí",
         "Mô phỏng 3D",
-        "Động học",
-        "Âm thanh"
+        "Âm thanh",
+        "Bản sửa lỗi"
       ],
       "date": "2026-12-20"
     }

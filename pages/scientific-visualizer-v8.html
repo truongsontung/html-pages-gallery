@@ -997,7 +997,8 @@ vec4 sRGBTransferOETF( in vec4 value ) {
 		#endif
 	#endif
 #endif`,w_=`#ifdef USE_FOG
-	vFogDepth = - mvPosition.z;#endif`,T_=`#ifdef USE_FOG
+	vFogDepth = - mvPosition.z;
+#endif`,T_=`#ifdef USE_FOG
 	varying float vFogDepth;
 #endif`,A_=`#ifdef USE_FOG
 	#ifdef FOG_EXP2
@@ -1996,7 +1997,8 @@ vec3 packDepthToRGB( const in float v ) {
 	if( v >= 1.0 )
 		return vec3( 1., 1., 1. );
 	float vuf;
-	float bf = modf( v * PackFactors.b, vuf );	float gf = modf( vuf * ShiftRight8, vuf );
+	float bf = modf( v * PackFactors.b, vuf );
+	float gf = modf( vuf * ShiftRight8, vuf );
 	return vec3( vuf * Inv255, gf * PackUpscale, bf );
 }
 vec2 packDepthToRG( const in float v ) {
@@ -2995,7 +2997,8 @@ void main() {
 #include <alphatest_pars_fragment>
 #include <alphahash_pars_fragment>
 #include <logdepthbuf_pars_fragment>
-#include <clipping_planes_pars_fragment>varying vec2 vHighPrecisionZW;
+#include <clipping_planes_pars_fragment>
+varying vec2 vHighPrecisionZW;
 void main() {
 	vec4 diffuseColor = vec4( 1.0 );
 	#include <clipping_planes_fragment>
@@ -3994,6 +3997,7 @@ void main() {
 					if ( i >= samples ) {
 
 						break;
+
 					}
 
 					float theta = dTheta * float( i );
