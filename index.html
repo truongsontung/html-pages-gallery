@@ -85,7 +85,9 @@ function render(items){
   countEl.textContent = items.length + '/' + pages.length + ' trang';
   if (!items.length){
     listEl.className = '';
-    listEl.innerHTML = '<div class="empty">Không tìm thấy trang nào.</div>';
+    listEl.innerHTML = pages.length
+      ? '<div class="empty">Không tìm thấy trang nào.</div>'
+      : '<div class="empty">Chưa có trang nào.<br>Thêm đối tượng vào mảng <code>pages</code> trong <code>pages.json</code> rồi push là hiện ngay.</div>';
     return;
   }
   listEl.className = 'grid';
