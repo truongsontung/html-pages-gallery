@@ -4,5 +4,20 @@
     "description": "Kho lưu trữ các trang HTML độc lập. Thêm page = thêm 1 dòng vào file này.",
     "author": "truongsontung"
   },
-  "pages": []
+  "pages": [
+    {
+      "id": "toan-9-do-thi-parabol",
+      "title": "Toán 9 – Khám phá đồ thị hàm số y = ax²",
+      "description": "Mô phỏng tương tác parabol: điều chỉnh hệ số a, chọn điểm P(x;y), so sánh độ rộng và làm trắc nghiệm củng cố.",
+      "file": "pages/toan-9-do-thi-parabol.html",
+      "tags": [
+        "Toán 9",
+        "Hàm số",
+        "Parabol",
+        "Đồ thị",
+        "Tương tác"
+      ],
+      "date": "2026-12-20"
+    }
+  ]
 }
