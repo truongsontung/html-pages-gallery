@@ -17,7 +17,7 @@
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{
-    margin:0; padding:26px 20px 70px;
+    margin:0; padding:26px 20px 60px;
     background:var(--paper); color:var(--ink);
     font:16px/1.65 var(--serif);
     background-image:radial-gradient(circle at 1px 1px, rgba(0,0,0,.018) 1px, transparent 0);
@@ -29,7 +29,7 @@
 
   /* ================= masthead ================= */
   .eyebrow{
-    font:600 11px/1 var(--sans); letter-spacing:.24em; text-transform:uppercase;
+    font:600 11px/1.6 var(--sans); letter-spacing:.24em; text-transform:uppercase;
     color:var(--muted); text-align:center;
   }
   .masthead h1{
@@ -68,15 +68,16 @@
   .btn[disabled]{opacity:.6;cursor:progress}
 
   /* ================= preview (khung lớn) ================= */
-  .preview{margin-top:14px}
+  .preview{margin-top:12px}
   .plate{
     position:relative;background:#fff;padding:9px;
     border:1px solid var(--rule-2);
     box-shadow:0 24px 48px -34px rgba(40,35,20,.75);
   }
   .frame{
-    position:relative;height:clamp(340px,64vh,740px);overflow:hidden;background:#fff;
-    border:1px solid var(--rule);
+    position:relative;
+    height:clamp(400px,calc(100vh - 300px),1100px);
+    overflow:hidden;background:#fff;border:1px solid var(--rule);
   }
   .frame iframe{width:100%;height:100%;border:0;display:block;background:#fff}
   .frame-loading{
@@ -97,37 +98,34 @@
   }
   .pv-del:hover{background:var(--danger);border-color:var(--danger);color:#fff;transform:scale(1.06)}
 
-  .figbar{margin-top:10px}
-  .fig-line1{display:flex;gap:12px;align-items:baseline}
-  .fig-no{color:var(--maroon);font-weight:700;font-size:14.5px;white-space:nowrap;flex:none}
-  .fig-cap{margin:0;font-size:14.5px;color:var(--ink-2);min-width:0}
-  .fig-cap b{font-weight:600;color:var(--ink)}
-  .fig-line2{
-    display:flex;justify-content:space-between;gap:14px;align-items:center;
-    margin-top:6px;flex-wrap:wrap;
+  /* dòng thao tác ngay dưới khung preview */
+  .actbar{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px 18px;margin-top:11px;flex-wrap:wrap;
   }
-  .fig-acts{display:flex;gap:16px;font:13px var(--sans);white-space:nowrap}
-  .fig-acts a,.fig-acts button{
-    background:none;border:0;padding:0;font:13px var(--sans);color:var(--blue);
-    cursor:pointer;text-decoration:none;border-bottom:1px solid transparent;
+  .big-open{
+    font:600 21px/1.3 var(--serif);color:var(--blue);
+    text-decoration:none;letter-spacing:-.01em;
   }
-  .fig-acts a:hover,.fig-acts button:hover{border-bottom-color:var(--blue)}
-  .fig-file{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
-
-  /* ================= dải tab vuốt lướt ngang ================= */
-  .sec-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:30px 0 11px}
-  .sec-title{font:600 11.5px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
-  .sec-hint{font:12.5px var(--sans);color:#9b968a;font-style:italic}
-  .arrows{display:flex;gap:6px}
+  .big-open:hover{text-decoration:underline;text-underline-offset:4px}
+  .act-right{display:flex;align-items:center;gap:16px}
+  .mini{
+    background:none;border:0;padding:0;cursor:pointer;
+    font:14px/1 var(--sans);color:var(--blue);
+    border-bottom:1px solid transparent;
+  }
+  .mini:hover{border-bottom-color:var(--blue)}
+  .arrows{display:flex;gap:7px}
   .arrow{
-    width:30px;height:30px;border-radius:50%;border:1px solid var(--rule-2);
-    background:var(--paper-2);color:var(--ink-2);font:14px/1 var(--sans);cursor:pointer;
+    width:34px;height:34px;border-radius:50%;border:1px solid var(--rule-2);
+    background:var(--paper-2);color:var(--ink-2);font:15px/1 var(--sans);cursor:pointer;
     display:flex;align-items:center;justify-content:center;
   }
   .arrow:hover{border-color:var(--ink-2);background:#fff}
 
+  /* ================= dải tab vuốt lướt ngang ================= */
   .strip{
-    display:flex;gap:12px;overflow-x:auto;padding:3px 2px 16px;
+    display:flex;gap:12px;overflow-x:auto;margin-top:6px;padding:3px 2px 16px;
     scroll-snap-type:x mandatory;cursor:grab;
     scrollbar-width:thin;scrollbar-color:var(--rule-2) transparent;
   }
@@ -159,49 +157,13 @@
   }
   .tab-date{display:block;margin-top:6px;font:11.5px var(--sans);color:#9b968a;font-variant-numeric:tabular-nums}
 
-  /* ================= danh mục trích dẫn 1 cột ================= */
-  .refs{margin-top:6px}
-  .ref-list{list-style:none;margin:0;padding:0;counter-reset:ref}
-  .ref{
-    position:relative;display:grid;grid-template-columns:58px 1fr auto;gap:14px;
-    padding:14px 6px 14px 2px;border-bottom:1px solid var(--rule);align-items:start;
-  }
-  .ref:first-child{border-top:1px solid var(--rule)}
-  .ref:hover{background:rgba(255,255,255,.55)}
-  .ref-no{
-    font-weight:700;color:var(--maroon);font-size:15.5px;
-    font-variant-numeric:tabular-nums;padding-top:2px;
-  }
-  .ref-title{
-    font-size:17px;font-weight:600;color:var(--blue);text-decoration:none;line-height:1.35;
-  }
-  .ref-title:hover{text-decoration:underline}
-  .ref-desc{margin-top:4px;font-size:15px;color:var(--ink-2)}
-  .ref-kw{margin-top:7px;font-size:13.5px;color:var(--muted)}
-  .ref-kw .lbl{
-    font-variant:small-caps;letter-spacing:.07em;color:var(--ink-2);
-    font-weight:600;margin-right:5px;
-  }
-  .ref-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:3px}
-  .ref-date{font:13px var(--sans);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .del{
-    width:26px;height:26px;border-radius:50%;padding:0;
-    border:1px solid transparent;background:transparent;color:var(--muted);
-    font:13px/1 var(--sans);cursor:pointer;
-    display:flex;align-items:center;justify-content:center;
-    opacity:0;transition:.15s;
-  }
-  .ref:hover .del,.del:focus-visible{opacity:1}
-  .del:hover{background:#fbeeec;border-color:#d9b3ad;color:var(--danger)}
-  @media (hover:none){.del{opacity:.65}}
-
   .empty,.error{
-    padding:34px 24px;border:1px dashed var(--rule-2);background:var(--paper-2);
+    width:100%;padding:30px 24px;border:1px dashed var(--rule-2);background:var(--paper-2);
     color:var(--muted);text-align:center;font-style:italic;
   }
   .error{border-style:solid;border-color:#d9b3ad;background:#fbeeec;color:var(--danger);font-style:normal}
 
-  footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--rule);
+  footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--rule);
     color:var(--muted);font-size:13.5px;text-align:center}
   footer a{color:var(--blue);text-decoration:none}
   footer a:hover{text-decoration:underline}
@@ -250,66 +212,46 @@
   #toast.err{border-color:#c98d8d;background:#3a1c1c;color:#ffd9d5}
   #toast.ok{border-color:#7fae8e;background:#1b2e22;color:#cdeed9}
 
+  /* ================= mobile ================= */
   @media (max-width:820px){
     .strip{scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
   }
-
-  /* ================= mobile ================= */
   @media (max-width:640px){
-    body{padding:18px 14px 56px;font-size:15.5px}
-    .eyebrow{font-size:9.5px;letter-spacing:.14em;line-height:1.7;padding:0 8px}
+    body{padding:18px 14px 48px;font-size:15.5px}
+    .eyebrow{font-size:9.5px;letter-spacing:.14em;padding:0 8px}
     .masthead h1{margin-top:10px}
     .masthead .sub{font-size:14.5px;padding:0 4px}
     .rule{margin:14px 0}
-    .rule.double{margin:12px 0 12px}
+    .rule.double{margin:12px 0}
 
-    /* toolbar: ô tìm kiếm full hàng riêng, nút bấm dễ bấm */
     .toolbar{gap:8px;margin-bottom:6px}
     .search{flex:1 1 100%;padding:11px 13px;font-size:16px}
     #count{margin-right:auto;align-self:center}
     .btn{padding:11px 15px;font-size:13.5px}
 
-    /* khung preview: gọn hơn để còn thấy dải tab */
     .plate{padding:6px}
-    .frame{height:clamp(300px,56vh,480px)}
+    .frame{height:clamp(340px,60vh,680px)}
     .pv-del{width:32px;height:32px;top:-11px;right:-11px}
-    .figbar{margin-top:8px}
-    .fig-line1{gap:9px}
-    .fig-cap{font-size:14px}
-    .fig-line2{gap:6px 12px}
-    .fig-acts{gap:14px}
+    .actbar{margin-top:9px;gap:10px}
+    .big-open{font-size:19px}
+    .act-right{gap:14px}
 
-    /* dải tab */
-    .sec-head{margin:24px 0 9px}
-    .sec-hint{display:none}
     .tab{width:216px;padding:10px 12px 11px}
     .tab-title{font-size:15px;margin:6px 0 4px}
     .strip{gap:10px;padding-bottom:14px;scroll-padding-inline:2px}
 
-    /* danh mục trích dẫn: 2 cột, ngày + nút xoá xuống hàng dưới */
-    .ref{grid-template-columns:40px 1fr;gap:4px 10px;padding:13px 2px}
-    .ref-no{font-size:14.5px}
-    .ref-title{font-size:16px}
-    .ref-desc{font-size:14.5px}
-    .ref-side{
-      grid-column:2;flex-direction:row;align-items:center;
-      justify-content:space-between;width:100%;margin-top:2px;padding-top:0;
-    }
-
-    /* modal & toast */
     .modal{padding:18px 16px;border-radius:2px;max-height:92vh}
     .modal h3{font-size:20px}
     .row{gap:8px}
     .row .btn{flex:1 1 auto;min-width:120px}
     #toast{left:14px;right:14px;transform:translateY(18px);max-width:none;text-align:center}
     #toast.show{transform:translateY(0)}
-
-    footer{font-size:13px}
+    footer{font-size:13px;margin-top:18px}
   }
-
   @media (max-width:360px){
     .btn{padding:10px 12px;font-size:13px}
     .tab{width:196px}
+    .big-open{font-size:18px}
   }
 </style>
 </head>
@@ -335,45 +277,28 @@
     <div class="plate">
       <button class="pv-del" id="pv-del" type="button" title="Xoá trang này" aria-label="Xoá trang đang xem">✕</button>
       <div class="frame" id="frame">
-        <iframe id="pv-frame" title="Xem trước trang con"></iframe>
+        <!-- sandbox: trang con thành origin độc lập, KHÔNG đọc được token trong localStorage -->
+        <iframe id="pv-frame" title="Xem trước trang con"
+                sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock"></iframe>
         <div class="frame-loading" id="pv-loading">Đang tải trang xem trước…</div>
       </div>
     </div>
-    <div class="figbar">
-      <div class="fig-line1">
-        <span class="fig-no" id="fig-no">Hình 1.</span>
-        <p class="fig-cap" id="fig-cap"><b>—</b></p>
-      </div>
-      <div class="fig-line2">
-        <span class="fig-file" id="fig-file"></span>
-        <span class="fig-acts">
-          <a id="pv-open" href="#" target="_blank" rel="noopener">Mở trang riêng ↗</a>
-          <button id="pv-reload" type="button">Tải lại</button>
+
+    <div class="actbar">
+      <a class="big-open" id="pv-open" href="#" target="_blank" rel="noopener">Mở trang riêng ↗</a>
+      <span class="act-right">
+        <button class="mini" id="pv-reload" type="button">Tải lại</button>
+        <span class="arrows">
+          <button class="arrow" id="prev" type="button" aria-label="Trang trước">‹</button>
+          <button class="arrow" id="next" type="button" aria-label="Trang sau">›</button>
         </span>
-      </div>
+      </span>
     </div>
   </section>
 
   <!-- ============ DẢI TAB VUỐT LƯỚT NGANG ============ -->
   <section>
-    <div class="sec-head">
-      <span class="sec-title">Danh mục nhanh — vuốt lướt ngang</span>
-      <span class="arrows">
-        <button class="arrow" id="prev" type="button" aria-label="Trang trước">‹</button>
-        <button class="arrow" id="next" type="button" aria-label="Trang sau">›</button>
-      </span>
-    </div>
     <div class="strip" id="strip"></div>
-    <div class="sec-hint" id="strip-hint"></div>
-  </section>
-
-  <!-- ============ DANH MỤC TRÍCH DẪN ============ -->
-  <section class="refs">
-    <div class="sec-head">
-      <span class="sec-title">Danh mục trích dẫn</span>
-      <span class="sec-hint">nhấn tiêu đề để xem trước ở khung phía trên</span>
-    </div>
-    <ol class="ref-list" id="list"></ol>
   </section>
 
   <footer>
@@ -442,12 +367,20 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tk-title">
     <h3 id="tk-title">Token cho GitHub</h3>
     <p class="sub">Trang này tĩnh nên nút thêm / xoá gọi thẳng GitHub API từ trình duyệt. Token chỉ lưu trong <b>localStorage của máy bạn</b>, chỉ gửi tới <code>api.github.com</code>.</p>
+
+    <div class="box">
+      <b>Nên dùng Fine-grained token</b> (chỉ cấp đúng repo này, không đụng các repo khác):<br>
+      1. Tạo tại <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Fine-grained tokens</a><br>
+      2. Repository access → <b>Only select repositories</b> → chọn <code>html-pages-gallery</code><br>
+      3. Permissions → Repository permissions → <b>Contents: Read and write</b><br>
+      4. Generate token rồi dán vào ô bên dưới.
+    </div>
+
     <div class="field">
       <label for="f-token">Personal Access Token</label>
-      <input type="password" id="f-token" placeholder="ghp_…" autocomplete="off" spellcheck="false">
+      <input type="password" id="f-token" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
       <div class="hint">
-        Tạo tại <a href="https://github.com/settings/tokens/new?scopes=repo&description=html-pages-gallery" target="_blank" rel="noopener">github.com/settings/tokens</a>
-        — tick phạm vi <b>repo</b>.
+        Token cổ điển (scope <code>repo</code>) cũng dùng được nhưng <b>quyền quá rộng</b> — tránh dùng.
       </div>
     </div>
     <div class="box err" id="tk-status" style="display:none"></div>
@@ -466,22 +399,19 @@ const DATA_URL  = 'pages.json';
 const REPO      = 'truongsontung/html-pages-gallery';
 const BRANCH    = 'main';
 const TOKEN_KEY = 'gh_token:' + REPO;
+const OWNER     = REPO.split('/')[0].toLowerCase();
 
 const stripEl   = document.getElementById('strip');
-const listEl    = document.getElementById('list');
 const countEl   = document.getElementById('count');
 const searchEl  = document.getElementById('search');
 const toastEl   = document.getElementById('toast');
 const frameEl   = document.getElementById('frame');
 const iframe    = document.getElementById('pv-frame');
-const loadingEl = document.getElementById('pv-loading');
 
 let pages   = [];     // toàn bộ trang từ pages.json
 let view    = [];     // danh sách sau khi lọc tìm kiếm
 let current = null;   // file đang xem preview
 let isAdmin = false;  // true khi token khớp với CHỦ repo
-
-const OWNER = REPO.split('/')[0].toLowerCase();
 
 /* ================= helpers ================= */
 function esc(s){
@@ -504,6 +434,12 @@ function slug(s){
     .slice(0, 64);
 }
 function today(){ return new Date().toISOString().slice(0,10); }
+function norm(s){
+  return String(s ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g,'d').replace(/Đ/g,'D')
+    .toLowerCase();
+}
 
 function b64encode(str){
   const bytes = new TextEncoder().encode(str);
@@ -557,7 +493,7 @@ async function api(method, path, body){
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 || res.status === 403)
-      throw new ApiError('Token không hợp lệ hoặc thiếu quyền "repo" (HTTP ' + res.status + ').', res.status);
+      throw new ApiError('Token không hợp lệ hoặc thiếu quyền Contents (HTTP ' + res.status + ').', res.status);
     const extra = data.errors ? ' — ' + JSON.stringify(data.errors) : '';
     throw new ApiError((data.message || ('HTTP ' + res.status)) + extra, res.status);
   }
@@ -590,6 +526,37 @@ async function refresh(){
   applySite(data.site || {});
   render();
 }
+
+/* ================= phân quyền: chỉ CHỦ repo thấy nút thêm / xoá ================= */
+function applyAdmin(){
+  document.getElementById('btn-upload').style.display = isAdmin ? '' : 'none';
+  document.getElementById('pv-del').style.display      = isAdmin ? '' : 'none';
+  const who = document.getElementById('whoami');
+  if (who) who.textContent = isAdmin ? 'chủ repo @' + OWNER : 'khách';
+}
+
+/** Chỉ coi là chủ repo khi token hợp lệ VÀ login trùng với owner của repo. */
+async function checkAdmin(){
+  isAdmin = false;
+  if (getToken()){
+    try {
+      const me = await api('GET', 'user');
+      isAdmin = String(me.login || '').toLowerCase() === OWNER;
+    } catch (_) {
+      // token fine-grained đôi khi không gọi được /user → thử cách khác:
+      // GET /repos/{repo} trả về permissions mà chính token này đang có
+      try {
+        const r = await api('GET', 'repos/' + REPO);
+        const pm = r.permissions || {};
+        isAdmin = String((r.owner || {}).login || '').toLowerCase() === OWNER &&
+                  (pm.admin === true || pm.push === true);
+      } catch (__) { isAdmin = false; }   // fail closed: coi như khách
+    }
+  }
+  applyAdmin();
+  return isAdmin;
+}
+
 function requireToken(){
   if (getToken()) return true;
   showTokenModal('Cần token để thêm / xoá trang.');
@@ -609,31 +576,6 @@ function handleApiError(e, statusEl){
   if (e instanceof ApiError && (e.status === 401 || e.status === 403)) showTokenModal(msg);
 }
 
-/* ================= phân quyền: chỉ CHỦ repo thấy nút thêm / xoá ================= */
-function applyAdmin(){
-  // ẩn/hiện nút quản trị
-  document.getElementById('btn-upload').style.display = isAdmin ? '' : 'none';
-  document.getElementById('pv-del').style.display      = isAdmin ? '' : 'none';
-  const who = document.getElementById('whoami');
-  if (who) who.textContent = isAdmin ? 'chủ repo @' + OWNER : 'khách';
-}
-
-/** Chỉ coi là chủ repo khi token hợp lệ VÀ login trùng với owner của repo. */
-async function checkAdmin(){
-  const had = !!getToken();
-  isAdmin = false;
-  if (had){
-    try {
-      const me = await api('GET', 'user');
-      isAdmin = String(me.login || '').toLowerCase() === OWNER;
-    } catch (_) {
-      isAdmin = false;   // token sai / hết hạn → coi như khách (fail closed)
-    }
-  }
-  applyAdmin();
-  return isAdmin;
-}
-
 /* ================= site meta ================= */
 function applySite(site){
   if (site.title) document.title = site.title;
@@ -650,14 +592,10 @@ function select(file, scrollTab){
   current = file;
 
   frameEl.classList.remove('ready');
-  loadingEl.textContent = 'Đang tải trang xem trước…';
+  document.getElementById('pv-loading').textContent = 'Đang tải trang xem trước…';
+  iframe.title = 'Xem trước: ' + item.title;
   iframe.src = file;
 
-  const idx = pages.indexOf(item) + 1;
-  document.getElementById('fig-no').textContent = 'Hình ' + idx + '.';
-  document.getElementById('fig-cap').innerHTML =
-    '<b>' + esc(item.title) + '</b>' + (item.description ? ' — ' + esc(item.description) : '');
-  document.getElementById('fig-file').textContent = item.file;
   document.getElementById('pv-open').href = item.file;
   document.getElementById('pv-del').title = 'Xoá trang: ' + item.title;
 
@@ -676,13 +614,6 @@ document.getElementById('pv-reload').addEventListener('click', () => {
 });
 
 /* ================= render ================= */
-function norm(s){
-  return String(s ?? '')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g,'d').replace(/Đ/g,'D')
-    .toLowerCase();
-}
-
 function render(){
   const q = norm(searchEl.value.trim());
   view = !q ? pages.slice() : pages.filter(p =>
@@ -690,59 +621,29 @@ function render(){
 
   countEl.textContent = view.length + '/' + pages.length + ' trang';
 
-  /* --- dải tab --- */
   if (!view.length){
-    stripEl.innerHTML = '';
     stripEl.className = '';
     stripEl.innerHTML = pages.length
-      ? '<div class="empty" style="width:100%">Không tìm thấy trang nào.</div>'
-      : '<div class="empty" style="width:100%">Chưa có trang nào — nhấn <b>＋ Thêm trang</b> để tải file HTML lên.</div>';
-  } else {
-    stripEl.className = 'strip';
-    stripEl.innerHTML = view.map((p, i) => `
-      <button class="tab" type="button" data-file="${esc(p.file)}"
-              aria-current="${p.file === current}">
-        <span class="tab-no">[${i + 1}]</span>
-        <span class="tab-title">${esc(p.title)}</span>
-        <span class="tab-desc">${esc(p.description || '—')}</span>
-        <span class="tab-date">${esc(p.date || '')}</span>
-      </button>`).join('');
-  }
-  document.getElementById('strip-hint').textContent =
-    view.length ? 'Kéo bằng chuột, lướt bằng ngón tay, hoặc dùng phím ← →' : '';
-
-  /* --- danh mục trích dẫn --- */
-  if (!view.length){
-    listEl.className = '';
-    listEl.innerHTML = '<div class="' + (pages.length ? 'empty' : 'empty') + '">' +
-      (pages.length ? 'Không tìm thấy trang nào.'
-        : 'Danh mục trống. Thêm đối tượng vào mảng <code>pages</code> trong <code>pages.json</code>, hoặc dùng nút <b>＋ Thêm trang</b>.') +
-      '</div>';
-  } else {
-    listEl.className = 'ref-list';
-    listEl.innerHTML = view.map((p, i) => `
-      <li class="ref" data-file="${esc(p.file)}">
-        <span class="ref-no">[${i + 1}]</span>
-        <div class="ref-body">
-          <a class="ref-title" href="${esc(p.file)}" data-preview="${esc(p.file)}">${esc(p.title)}</a>
-          <div class="ref-desc">${esc(p.description || 'Không có mô tả.')}</div>
-          ${(p.tags && p.tags.length)
-            ? `<div class="ref-kw"><span class="lbl">Từ khóa:</span>${p.tags.map(esc).join(', ')}</div>` : ''}
-        </div>
-        <div class="ref-side">
-          <span class="ref-date">${esc(p.date || '')}</span>
-          ${isAdmin ? `<button class="del" type="button" title="Xoá trang này" aria-label="Xoá ${esc(p.title)}">✕</button>` : ''}
-        </div>
-      </li>`).join('');
+      ? '<div class="empty">Không tìm thấy trang nào.</div>'
+      : '<div class="empty">Chưa có trang nào — thêm đối tượng vào mảng <code>pages</code> trong <code>pages.json</code>.</div>';
+    current = null;
+    return;
   }
 
-  /* --- giữ preview hợp lệ --- */
-  if (view.length && !view.some(p => p.file === current)) select(view[0].file, !!current);
-  else if (!view.length) { current = null; }
-  else {
-    document.querySelectorAll('.tab').forEach(t =>
-      t.setAttribute('aria-current', String(t.dataset.file === current)));
-  }
+  stripEl.className = 'strip';
+  stripEl.innerHTML = view.map((p, i) => `
+    <button class="tab" type="button" data-file="${esc(p.file)}"
+            aria-current="${p.file === current}" title="${esc(p.title)}">
+      <span class="tab-no">[${i + 1}]</span>
+      <span class="tab-title">${esc(p.title)}</span>
+      <span class="tab-desc">${esc(p.description || '—')}</span>
+      <span class="tab-date">${esc(p.date || '')}</span>
+    </button>`).join('');
+
+  /* giữ preview luôn trỏ tới 1 trang có thật */
+  if (!view.some(p => p.file === current)) select(view[0].file, !!current);
+  else document.querySelectorAll('.tab').forEach(t =>
+    t.setAttribute('aria-current', String(t.dataset.file === current)));
 }
 
 searchEl.addEventListener('input', render);
@@ -809,13 +710,6 @@ function askDelete(file){
 }
 document.getElementById('pv-del').addEventListener('click', () => { if (current) askDelete(current); });
 
-listEl.addEventListener('click', e => {
-  const del = e.target.closest('.del');
-  if (del){ e.preventDefault(); askDelete(del.closest('.ref').dataset.file); return; }
-  const a = e.target.closest('a[data-preview]');
-  if (a){ e.preventDefault(); select(a.dataset.preview, true); }
-});
-
 document.getElementById('del-go').addEventListener('click', async () => {
   if (!pendingDelete) return;
   if (!isAdmin) return toast('Chỉ chủ repo mới được xoá trang.', 'err');
@@ -837,10 +731,8 @@ document.getElementById('del-go').addEventListener('click', async () => {
     closeOv('ov-del');
     pendingDelete = null;
 
-    const old = current;
     await refresh();
     if (wasCurrent && view.length) select(view[0].file, true);
-    else if (old && !pages.some(p => p.file === old)) current = null;
     toast('Đã xoá ' + file + '. Danh mục cập nhật sau ~30–60 giây.', 'ok');
   } catch (e) {
     handleApiError(e, box);
@@ -957,10 +849,10 @@ document.getElementById('tk-save').addEventListener('click', async () => {
   if (!v){ showTokenModal('Token trống.'); return; }
   localStorage.setItem(TOKEN_KEY, v);
   closeOv('ov-token');
-  const ok = await checkAdmin();   // lưu xong → kiểm tra lại có phải chủ repo không
+  const ok = await checkAdmin();
   render();
   toast(ok ? 'Đã lưu token — bạn là chủ repo, nút thêm / xoá đã bật.'
-           : 'Token đã lưu, nhưng không phải của chủ @' + OWNER + ' — nút thêm / xoá vẫn ẩn.',
+           : 'Token đã lưu, nhưng không xác định được bạn là chủ @' + OWNER + ' — nút thêm / xoá vẫn ẩn.',
         ok ? 'ok' : 'err');
 });
 document.getElementById('tk-clear').addEventListener('click', async () => {
@@ -985,16 +877,13 @@ dateInput.value = today();
     pages = Array.isArray(data.pages) ? data.pages : [];
   } catch (err) {
     stripEl.className = '';
-    listEl.className = '';
-    const html = `
+    stripEl.innerHTML = `
       <div class="error">
         Không đọc được <code>${DATA_URL}</code> (${esc(err.message)}).<br><br>
         Nếu mở bằng <code>file://</code>, trình duyệt chặn <code>fetch</code>. Chạy server tĩnh:<br>
         <code>python3 -m http.server 8000</code> rồi mở <code>http://localhost:8000</code>,
         hoặc bật GitHub Pages cho repo.
       </div>`;
-    stripEl.innerHTML = html;
-    listEl.innerHTML = html;
     applyAdmin();
     return;
   }

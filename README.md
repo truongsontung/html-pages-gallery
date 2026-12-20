@@ -110,18 +110,20 @@ Khoảng 30–60 giây sau, GitHub Actions tự build và trang mới hiện ở
 
 ## 4. `index.html` hoạt động thế nào?
 
-Giao diện dạng **danh mục học thuật** (nền giấy sáng, chữ serif), chia 3 khối:
+Giao diện dạng **danh mục học thuật** (nền giấy sáng, chữ serif), gọn lại còn 2 khối:
 
-1. **Khung preview lớn** — nhúng `<iframe>` trang đang chọn, kèm chú thích kiểu ảnh (`Hình n. Tiêu đề — mô tả`), link *Mở trang riêng* và *Tải lại*. Ở góc phải khung có nút **✕ xoá trang đang xem**.
-2. **Dải tab vuốt lướt ngang** — mỗi trang 1 thẻ nhỏ, kéo bằng chuột / lướt bằng ngón tay / phím `← →` / nút `‹ ›`.
-3. **Danh mục trích dẫn 1 cột** — đánh số `[1] [2] …`, tiêu đề, mô tả, *Từ khóa*, ngày. Nhấn tiêu đề để nạp trang đó vào khung preview.
+1. **Khung preview lớn** — nhúng `<iframe>` trang đang chọn, chiếm gần hết chiều cao màn hình (`calc(100vh - 300px)`). Ở góc phải khung có nút **✕ xoá trang đang xem** (chỉ chủ repo thấy).
+2. **Dòng thao tác** ngay dưới khung: **Mở trang riêng ↗** (chữ to), *Tải lại*, và nút trượt `‹ ›`.
+3. **Dải tab vuốt lướt ngang** — mỗi trang 1 thẻ `[n]` + tiêu đề + mô tả + ngày; kéo bằng chuột, lướt bằng ngón tay, phím `← →`.
 
 Kèm thanh công cụ: ô tìm kiếm (**bỏ dấu**, gõ `long thanh` hay `Long Thành` đều ra), bộ đếm trang, nút **＋ Thêm trang**, nút **⚙ Token**.
 
-- Dữ liệu vẫn lấy từ `fetch('pages.json')`; sau mỗi thao tác thêm/xoá nó gọi thẳng GitHub API để làm mới danh mục ngay (không dính cache của GitHub Pages).
-- Tự thích ứng **desktop / tablet / mobile** (media query ở cuối khối `<style>`): ô tìm kiếm full hàng, khung preview gọn lại, danh mục chuyển 2 cột.
+- Dữ liệu lấy từ `fetch('pages.json')`; sau mỗi thao tác thêm/xoá nó gọi thẳng GitHub API để làm mới ngay (không dính cache của GitHub Pages).
+- Tự thích ứng **desktop / tablet / mobile**: ô tìm kiếm full hàng, khung preview đổi chiều cao theo `vh`, dải tab lướt được bằng ngón tay.
 
-Muốn đổi giao diện → sửa `<style>`. Muốn đổi cách hiển thị (thêm tác giả, sắp xếp…) → sửa hàm `render()`.
+> 🔒 **`iframe` có `sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock"`** (bỏ `allow-same-origin`): trang con thành origin độc lập nên **không đọc được token** trong `localStorage` của trang danh mục. Đã test 5/5 trang vẫn chạy WebGL/DOM bình thường, 0 lỗi mạng, 0 lỗi JS.
+
+Muốn đổi giao diện → sửa `<style>`. Muốn đổi cách hiển thị → sửa hàm `render()`.
 
 ---
 
@@ -133,21 +135,23 @@ Vì GitHub Pages là site **tĩnh** (không có server), nút thêm/xoá gọi t
 |---|---|---|
 | `＋ Thêm trang` | ẩn | hiện |
 | `✕` góc khung preview | ẩn | hiện |
-| `✕` từng dòng trích dẫn | ẩn | hiện |
 | `⚙ Token` | hiện (để đăng nhập) | hiện |
 
-Cách xác định "chủ repo": lưu token vào `localStorage`, gọi `GET /user`, rồi so `login` với owner của repo (`truongsontung`). Không khớp → **fail closed**: coi như khách, ẩn hết nút quản trị. (Đây chỉ là khoá giao diện; quyền thật do GitHub API quyết định — token sai vẫn bị 404/403.)
+Cách xác định "chủ repo": lưu token vào `localStorage` → gọi `GET /user` → so `login` với owner repo (`truongsontung`). Nếu token fine-grained không gọi được `/user`, thử fallback `GET /repos/{repo}` và đọc `permissions` + `owner.login`. Không khớp → **fail closed**: coi như khách, ẩn hết nút quản trị. (Đây là khoá giao diện; quyền thật do GitHub API quyết định — token sai vẫn bị 404/403.)
 
-**Bật nút quản trị:**
+**Bật nút quản trị — dùng Fine-grained token (khuyến nghị):**
 
-1. Vào <https://github.com/settings/tokens/new?scopes=repo&description=html-pages-gallery> → tạo token, tick phạm vi **repo**.
-2. Mở trang danh mục → nhấn **⚙ Token** → dán token → **Lưu token**.
-3. Trang hiện `đang xem với tư cách chủ repo @truongsontung` ở chân trang, và các nút xuất hiện.
+1. <https://github.com/settings/personal-access-tokens/new> → **Repository access: Only select repositories** → chỉ chọn `html-pages-gallery`.
+2. **Permissions → Repository permissions → Contents: Read and write** (duy nhất).
+3. **Generate token** → mở trang danh mục → **⚙ Token** → dán → **Lưu token**.
+4. Chân trang hiện `đang xem với tư cách chủ repo @truongsontung`, các nút xuất hiện.
+
+> Token cổ điển scope `repo` cũng dùng được nhưng **quyền quá rộng** (toàn quyền mọi repo private) — tránh dùng.
 
 **Cách thêm trang:** `＋ Thêm trang` → chọn file `.html` (tự đọc `<title>` để gợi ý tên file & tiêu đề) → điền mô tả/từ khóa/ngày → *Tải lên*. Trang làm 2 commit: 1 commit file vào `pages/`, 1 commit cập nhật `pages.json`.
-**Cách xoá:** `✕` ở khung preview hoặc bên phải dòng trích dẫn → xác nhận → gỡ khỏi `pages.json` trước, rồi xoá file (tránh liên kết treo).
+**Cách xoá:** `✕` ở góc khung preview → xác nhận → gỡ khỏi `pages.json` trước, rồi xoá file (tránh liên kết treo).
 
-> ⚠️ Không thể ghi đè `index.html` (code chặn tên file này). Token chỉ nằm trong `localStorage` của máy bạn, chỉ gửi tới `api.github.com`.
+> ⚠️ Không thể ghi đè `index.html` (code chặn tên file này). Token chỉ nằm trong `localStorage` của máy bạn, chỉ gửi tới `api.github.com`, không nằm trong repo hay trang live. Nhược điểm còn lại: ai mở được trình duyệt của bạn vẫn đọc được token qua DevTools → đừng dán token vào máy dùng chung.
 
 ---
 
