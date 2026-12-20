@@ -32,6 +32,47 @@
         "Bản sửa lỗi"
       ],
       "date": "2026-12-20"
+    },
+    {
+      "id": "mo-phong-3d-thung-nhua-lldpe",
+      "title": "Mô phỏng 3D thùng nhựa LLDPE – Scientific Visualizer v0.6.0",
+      "description": "Mô phỏng khoa học 3D thùng nhựa LLDPE: cấu trúc, vật liệu và các thông số kỹ thuật được hiển thị trực quan.",
+      "file": "pages/mo-phong-3d-thung-nhua-lldpe.html",
+      "tags": [
+        "LLDPE",
+        "Thùng nhựa",
+        "Mô phỏng 3D",
+        "Scientific Visualizer",
+        "Công nghệ"
+      ],
+      "date": "2026-12-20"
+    },
+    {
+      "id": "may-massage-cam-tay-ibf-mini",
+      "title": "Máy massage cầm tay IBF Mini – Mô hình 3D lắp ráp & động học",
+      "description": "Mô hình 3D tương tác: xem máy massage IBF Mini theo từng chi tiết, tháo lắp và chuyển động động học.",
+      "file": "pages/may-massage-cam-tay-ibf-mini.html",
+      "tags": [
+        "Máy massage",
+        "IBF Mini",
+        "Mô hình 3D",
+        "Lắp ráp",
+        "Động học"
+      ],
+      "date": "2026-12-20"
+    },
+    {
+      "id": "san-bay-quoc-te-long-thanh",
+      "title": "Sân bay Quốc tế Long Thành – Mô phỏng 3D hoàn thiện",
+      "description": "Mô phỏng 3D sân bay Quốc tế Long Thành: toàn cảnh nhà ga, đường băng và hạ tầng hoàn thiện.",
+      "file": "pages/san-bay-quoc-te-long-thanh.html",
+      "tags": [
+        "Sân bay Long Thành",
+        "Mô phỏng 3D",
+        "Hạ tầng",
+        "Kiến trúc"
+      ],
+      "date": "2026-12-20"
     }
   ]
 }
