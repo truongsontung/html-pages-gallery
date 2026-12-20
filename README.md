@@ -110,17 +110,48 @@ Khoảng 30–60 giây sau, GitHub Actions tự build và trang mới hiện ở
 
 ## 4. `index.html` hoạt động thế nào?
 
-1. Khi mở trang, JS chạy `fetch('pages.json')` để tải dữ liệu.
-2. Với mỗi phần tử trong mảng `pages`, nó sinh ra 1 thẻ `<a class="card" href="{file}">` gồm: tiêu đề, mô tả, tag, ngày.
-3. Ô tìm kiếm lọc theo tiêu đề / mô tả / tag / đường dẫn theo thời gian thực.
-4. Trang con được mở như 1 trang độc lập; link `../index.html` ở đầu trang quay lại danh mục.
+Giao diện dạng **danh mục học thuật** (nền giấy sáng, chữ serif), chia 3 khối:
 
-Muốn đổi giao diện (màu, bố cục, thêm cột) → sửa `<style>` hoặc hàm `render()` trong `index.html`.
-Muốn đổi cách hiển thị (thêm tác giả, sắp xếp theo ngày…) → sửa hàm `render()`.
+1. **Khung preview lớn** — nhúng `<iframe>` trang đang chọn, kèm chú thích kiểu ảnh (`Hình n. Tiêu đề — mô tả`), link *Mở trang riêng* và *Tải lại*. Ở góc phải khung có nút **✕ xoá trang đang xem**.
+2. **Dải tab vuốt lướt ngang** — mỗi trang 1 thẻ nhỏ, kéo bằng chuột / lướt bằng ngón tay / phím `← →` / nút `‹ ›`.
+3. **Danh mục trích dẫn 1 cột** — đánh số `[1] [2] …`, tiêu đề, mô tả, *Từ khóa*, ngày. Nhấn tiêu đề để nạp trang đó vào khung preview.
+
+Kèm thanh công cụ: ô tìm kiếm (**bỏ dấu**, gõ `long thanh` hay `Long Thành` đều ra), bộ đếm trang, nút **＋ Thêm trang**, nút **⚙ Token**.
+
+- Dữ liệu vẫn lấy từ `fetch('pages.json')`; sau mỗi thao tác thêm/xoá nó gọi thẳng GitHub API để làm mới danh mục ngay (không dính cache của GitHub Pages).
+- Tự thích ứng **desktop / tablet / mobile** (media query ở cuối khối `<style>`): ô tìm kiếm full hàng, khung preview gọn lại, danh mục chuyển 2 cột.
+
+Muốn đổi giao diện → sửa `<style>`. Muốn đổi cách hiển thị (thêm tác giả, sắp xếp…) → sửa hàm `render()`.
 
 ---
 
-## 5. Xem thử trên máy
+## 5. Nút Thêm / Xoá trang — chỉ CHỦ repo thấy
+
+Vì GitHub Pages là site **tĩnh** (không có server), nút thêm/xoá gọi thẳng GitHub Contents API từ trình duyệt:
+
+| Thành phần | Người xem là khách | Người xem là chủ repo |
+|---|---|---|
+| `＋ Thêm trang` | ẩn | hiện |
+| `✕` góc khung preview | ẩn | hiện |
+| `✕` từng dòng trích dẫn | ẩn | hiện |
+| `⚙ Token` | hiện (để đăng nhập) | hiện |
+
+Cách xác định "chủ repo": lưu token vào `localStorage`, gọi `GET /user`, rồi so `login` với owner của repo (`truongsontung`). Không khớp → **fail closed**: coi như khách, ẩn hết nút quản trị. (Đây chỉ là khoá giao diện; quyền thật do GitHub API quyết định — token sai vẫn bị 404/403.)
+
+**Bật nút quản trị:**
+
+1. Vào <https://github.com/settings/tokens/new?scopes=repo&description=html-pages-gallery> → tạo token, tick phạm vi **repo**.
+2. Mở trang danh mục → nhấn **⚙ Token** → dán token → **Lưu token**.
+3. Trang hiện `đang xem với tư cách chủ repo @truongsontung` ở chân trang, và các nút xuất hiện.
+
+**Cách thêm trang:** `＋ Thêm trang` → chọn file `.html` (tự đọc `<title>` để gợi ý tên file & tiêu đề) → điền mô tả/từ khóa/ngày → *Tải lên*. Trang làm 2 commit: 1 commit file vào `pages/`, 1 commit cập nhật `pages.json`.
+**Cách xoá:** `✕` ở khung preview hoặc bên phải dòng trích dẫn → xác nhận → gỡ khỏi `pages.json` trước, rồi xoá file (tránh liên kết treo).
+
+> ⚠️ Không thể ghi đè `index.html` (code chặn tên file này). Token chỉ nằm trong `localStorage` của máy bạn, chỉ gửi tới `api.github.com`.
+
+---
+
+## 6. Xem thử trên máy
 
 Trình duyệt chặn `fetch()` khi mở file bằng `file://`, nên phải chạy server tĩnh:
 
@@ -132,7 +163,7 @@ python3 -m http.server 8000
 
 ---
 
-## 6. Sự cố thường gặp
+## 7. Sự cố thường gặp
 
 | Triệu chứng | Nguyên nhân & cách sửa |
 |---|---|
