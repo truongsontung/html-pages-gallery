@@ -142,11 +142,16 @@ Cách xác định "chủ repo": lưu token vào `localStorage` → gọi `GET /
 **Bật nút quản trị — dùng Fine-grained token (khuyến nghị):**
 
 1. <https://github.com/settings/personal-access-tokens/new> → **Repository access: Only select repositories** → chỉ chọn `html-pages-gallery`.
-2. **Permissions → Repository permissions → Contents: Read and write** (duy nhất).
-3. **Generate token** → mở trang danh mục → **⚙ Token** → dán → **Lưu token**.
-4. Chân trang hiện `đang xem với tư cách chủ repo @truongsontung`, các nút xuất hiện.
+   *(Không chọn `Public repositories` — loại đó read-only nên không có tùy chọn Read and write.)*
+2. Mục **Permissions** có **2 khối**: khối **Repository** và khối **Account**. Bấm `+` ở **khối Repository**
+   *(khối Account là Block another user / Copilot / Email addresses… — Contents không nằm ở đó)* → gõ `Contents`.
+3. Dòng **Contents** → dropdown `Read-only` → đổi thành **`Read and write`**. Khối Account để trống (`0`).
+4. **Generate token** → mở trang danh mục → **⚙ Token** → dán → **Lưu token**.
+5. Chân trang hiện `đang xem với tư cách chủ repo @truongsontung`, các nút xuất hiện.
 
-> Token cổ điển scope `repo` cũng dùng được nhưng **quyền quá rộng** (toàn quyền mọi repo private) — tránh dùng.
+> Token cổ điển cũng dùng được nhưng **`repo` scope quá rộng** (toàn quyền mọi repo private).
+> Nếu không tìm thấy khối Repository permissions, dùng classic token chỉ tick **`public_repo`**
+> (ghi được vào repo public này, không đụng repo private) — <https://github.com/settings/tokens/new>.
 
 **Cách thêm trang:** `＋ Thêm trang` → chọn file `.html` (tự đọc `<title>` để gợi ý tên file & tiêu đề) → điền mô tả/từ khóa/ngày → *Tải lên*. Trang làm 2 commit: 1 commit file vào `pages/`, 1 commit cập nhật `pages.json`.
 **Cách xoá:** `✕` ở góc khung preview → xác nhận → gỡ khỏi `pages.json` trước, rồi xoá file (tránh liên kết treo).

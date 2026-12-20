@@ -371,16 +371,20 @@
     <div class="box">
       <b>Nên dùng Fine-grained token</b> (chỉ cấp đúng repo này, không đụng các repo khác):<br>
       1. Tạo tại <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Fine-grained tokens</a><br>
-      2. Repository access → <b>Only select repositories</b> → chọn <code>html-pages-gallery</code><br>
-      3. Permissions → Repository permissions → <b>Contents: Read and write</b><br>
-      4. Generate token rồi dán vào ô bên dưới.
+      2. <b>Repository access</b> → <b>Only select repositories</b> → chọn <code>html-pages-gallery</code>
+         (bỏ <code>Public repositories</code> — loại đó read-only, không có Read and write)<br>
+      3. Mục <b>Permissions</b> có <b>2 khối</b>: chọn khối <b>Repository</b> — <b>không phải khối Account</b>
+         (Account là Block another user / Copilot / Email…). Bấm <code>+</code> ở khối Repository → gõ <code>Contents</code><br>
+      4. Ở dòng <b>Contents</b>, dropdown <code>Read-only</code> → đổi thành <b>Read and write</b>.
+         Khối Account để trống<br>
+      5. Generate token rồi dán vào ô bên dưới.
     </div>
 
     <div class="field">
       <label for="f-token">Personal Access Token</label>
       <input type="password" id="f-token" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
       <div class="hint">
-        Token cổ điển (scope <code>repo</code>) cũng dùng được nhưng <b>quyền quá rộng</b> — tránh dùng.
+        Token cổ điển: chỉ tick <code>public_repo</code> (không phải <code>repo</code>) là đủ cho repo public này.
       </div>
     </div>
     <div class="box err" id="tk-status" style="display:none"></div>
