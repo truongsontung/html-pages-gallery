@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Taipei 101 — Mô phỏng 3D Bộ giảm chấn TMD 660 tấn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #050b14;
+      --panel-bg: rgba(9, 19, 34, 0.72);
+      --panel-border: rgba(148, 197, 255, 0.16);
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.45);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.48);
+      --gold: #fbbf24;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --danger: #fb7185;
+      --ok: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #10243e 0%, #07101d 55%, #03070e 100%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      transition: width 0.35s ease, height 0.35s ease, border-radius 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    #stage.portrait-mode {
+      height: min(94vh, 880px);
+      width: min(94vw, calc(min(94vh, 880px) * 9 / 16));
+      border-radius: 26px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(148, 197, 255, 0.25);
+    }
+
+    #webgl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #webgl-canvas:active { cursor: grabbing; }
+
+    /* Vignette & subtle atmosphere */
+    .stage-vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 42%, transparent 45%, rgba(2, 6, 14, 0.6) 100%),
+        linear-gradient(180deg, rgba(4, 9, 18, 0.65) 0%, transparent 18%, transparent 72%, rgba(3, 7, 15, 0.85) 100%);
+    }
+
+    .glass {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Header */
+    .header {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .title-block {
+      pointer-events: auto;
+      padding: 10px 14px;
+      max-width: min(440px, 68vw);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .title {
+      font-size: clamp(16px, 2.2vw, 22px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      background: linear-gradient(90deg, #ffffff 0%, #fde68a 55%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Top action chips */
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: rgba(11, 23, 42, 0.78);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .chip-btn:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(20, 39, 68, 0.9);
+      transform: translateY(-1px);
+    }
+    .chip-btn.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(56, 189, 248, 0.22));
+      border-color: rgba(251, 191, 36, 0.7);
+      color: #fef3c7;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+    }
+    .chip-btn.tmd-off {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #ffe4e6;
+    }
+
+    /* Mini Taipei 101 Sway Indicator (left) */
+    .tower-card {
+      position: absolute;
+      left: 16px;
+      top: 98px;
+      width: 96px;
+      padding: 10px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 9;
+      pointer-events: auto;
+    }
+    #tower-svg {
+      width: 72px;
+      height: 196px;
+      overflow: visible;
+    }
+    .tower-caption {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 4px;
+      text-align: center;
+    }
+    .tower-disp {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    /* Control Drawer (right) */
+    .controls-panel {
+      position: absolute;
+      right: 16px;
+      top: 98px;
+      width: 226px;
+      padding: 12px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+    .controls-panel.collapsed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-row-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 29, 50, 0.7);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .preset-btn:hover { border-color: rgba(56, 189, 248, 0.5); color: #fff; }
+    .preset-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+
+    .slider-group { display: flex; flex-direction: column; gap: 4px; }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .slider-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fde68a, #f59e0b);
+      border: 2px solid #091322;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+    }
+
+    .cam-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    /* Bottom Telemetry Deck (oscilloscope + oil heat gauge) */
+    .telemetry {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 118px;
+      gap: 14px;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .kpi-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .kpi-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .dot-cyan { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan-glow); }
+    .dot-amber { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber-glow); }
+    .kpi-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .kpi-num.cyan { color: var(--cyan); }
+    .kpi-num.amber { color: var(--amber); }
+    .kpi-peak {
+      font-size: 9px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    #wave-canvas {
+      width: 100%;
+      height: 76px;
+      display: block;
+      border-radius: 10px;
+      background: rgba(3, 9, 18, 0.55);
+      border: 1px solid rgba(148, 197, 255, 0.1);
+    }
+
+    /* Oil heat vertical gauge */
+    .heat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding-left: 12px;
+      border-left: 1px solid rgba(148, 197, 255, 0.14);
+    }
+    .heat-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .heat-sub {
+      font-size: 9px;
+      color: var(--text-dim);
+    }
+    .heat-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .heat-bar-bg {
+      position: relative;
+      width: 22px;
+      height: 62px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 197, 255, 0.28);
+      overflow: hidden;
+    }
+    .heat-bar-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 28%;
+      background: linear-gradient(180deg, #ef4444 0%, #f59e0b 55%, #fde047 100%);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.75);
+      transition: height 0.08s linear;
+    }
+    .heat-ticks {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 62px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      color: var(--text-dim);
+    }
+    .heat-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    /* Hint badge */
+    .hint-pill {
+      position: absolute;
+      bottom: 152px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: rgba(226, 232, 240, 0.72);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(5, 12, 24, 0.52);
+      border: 1px solid rgba(148, 197, 255, 0.14);
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 6;
+    }
+
+    /* Portrait mode adjustments */
+    #stage.portrait-mode .header {
+      top: 10px; left: 10px; right: 10px;
+      flex-direction: column; align-items: stretch; gap: 6px;
+    }
+    #stage.portrait-mode .title-block { max-width: 100%; padding: 8px 12px; }
+    #stage.portrait-mode .subtitle { display: none; }
+    #stage.portrait-mode .top-actions { justify-content: flex-start; }
+    #stage.portrait-mode .tower-card {
+      top: 106px;
+      left: 10px;
+      width: 60px;
+      padding: 5px 3px;
+    }
+    #stage.portrait-mode #tower-svg { width: 42px; height: 112px; }
+    #stage.portrait-mode .controls-panel {
+      top: auto;
+      bottom: 146px;
+      left: 10px;
+      right: 10px;
+      width: auto;
+    }
+    #stage.portrait-mode .controls-panel.collapsed {
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #stage.portrait-mode .telemetry {
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      gap: 8px;
+      padding: 9px 10px;
+    }
+    #stage.portrait-mode .heat-box { padding-left: 8px; }
+    #stage.portrait-mode .hint-pill { display: none; }
+
+    @media (max-width: 820px) {
+      .header {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .title-block {
+        max-width: 100%;
+        padding: 8px 12px;
+      }
+      .eyebrow { font-size: 9px; margin-bottom: 1px; }
+      .title { font-size: 15px; }
+      .subtitle { display: none; }
+      .top-actions {
+        justify-content: flex-start;
+        gap: 5px;
+      }
+      .chip-btn {
+        font-size: 10px;
+        padding: 6px 9px;
+      }
+      .tower-card {
+        top: 106px;
+        left: 10px;
+        width: 60px;
+        padding: 5px 3px;
+        background: rgba(9, 19, 34, 0.58);
+      }
+      #tower-svg { width: 42px; height: 112px; }
+      .tower-caption { font-size: 7.5px; }
+      .tower-disp { font-size: 9.5px; }
+      .controls-panel {
+        top: auto;
+        bottom: 146px;
+        left: 10px;
+        right: 10px;
+        width: auto;
+        max-height: 52vh;
+        overflow-y: auto;
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .controls-panel.collapsed {
+        transform: translateY(18px);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .telemetry {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        grid-template-columns: minmax(0, 1fr) 86px;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      #wave-canvas { height: 62px; }
+      .kpi-num { font-size: 12px; }
+      .kpi-item { font-size: 10px; gap: 5px; }
+      .heat-box { padding-left: 8px; }
+      .heat-bar-bg, .heat-ticks { height: 50px; }
+      .hint-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="webgl-canvas"></canvas>
+      <div class="stage-vignette"></div>
+
+      <!-- Top Header -->
+      <div class="header">
+        <div class="title-block glass">
+          <div class="eyebrow"><span class="live-dot"></span> TAIPEI 101 · TẦNG 87–92</div>
+          <div class="title">Bộ giảm chấn TMD 660 tấn</div>
+          <div class="subtitle">Quả cầu thép Ø 5,5 m · Mô phỏng động lực học RK4 ghép cặp 2 bậc tự do</div>
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-tmd" class="chip-btn active" type="button" title="Bật hoặc tắt bộ giảm chấn TMD">
+            <span>●</span> TMD: BẬT
+          </button>
+          <button id="btn-play" class="chip-btn" type="button">⏸ Tạm dừng</button>
+          <button id="btn-portrait" class="chip-btn" type="button" title="Chuyển khung dọc 9:16 kiểu TikTok">📱 9:16</button>
+          <button id="btn-panel" class="chip-btn active" type="button">⚙ Điều khiển</button>
+        </div>
+      </div>
+
+      <!-- Left Mini Taipei 101 Sway Indicator -->
+      <div class="tower-card glass">
+        <svg id="tower-svg" viewBox="0 0 80 220" aria-label="Biểu đồ dao động tháp Taipei 101">
+          <defs>
+            <linearGradient id="towerGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.7" />
+              <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#0369a1" stop-opacity="0.8" />
+            </linearGradient>
+            <filter id="glowGold" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <!-- Ground -->
+          <line x1="6" y1="210" x2="74" y2="210" stroke="rgba(148,197,255,0.45)" stroke-width="2" />
+          <!-- Center reference axis -->
+          <line x1="40" y1="12" x2="40" y2="210" stroke="rgba(148,197,255,0.2)" stroke-dasharray="3 3" stroke-width="1" />
+          <!-- Dynamic bending tower path -->
+          <g id="tower-body"></g>
+          <!-- Wind arrows -->
+          <g id="wind-arrows" opacity="0.85"></g>
+          <!-- Glowing TMD sphere indicator inside tower -->
+          <circle id="tower-tmd-dot" cx="40" cy="64" r="4.8" fill="#fbbf24" filter="url(#glowGold)" />
+        </svg>
+        <div class="tower-caption">Độ lệch đỉnh</div>
+        <div id="tower-disp-val" class="tower-disp">0.0 cm</div>
+      </div>
+
+      <!-- Right Controls Drawer -->
+      <div id="controls-panel" class="controls-panel glass">
+        <div class="panel-row-title">
+          <span>Kịch bản tải gió</span>
+          <span id="scenario-tag" style="color:#38bdf8;">BÃO CẤP 12</span>
+        </div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-preset="breeze" type="button">Gió nhẹ</button>
+          <button class="preset-btn active" data-preset="typhoon" type="button">Bão 12</button>
+          <button class="preset-btn" data-preset="quake" type="button">Động đất</button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Cường độ gió / chấn động</span>
+            <span id="val-force" class="slider-val">100%</span>
+          </div>
+          <input id="sl-force" type="range" min="20" max="180" value="100" step="5" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Khối lượng quả cầu</span>
+            <span id="val-mass" class="slider-val">660 t</span>
+          </div>
+          <input id="sl-mass" type="range" min="350" max="950" value="660" step="10" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Giảm chấn dầu (c)</span>
+            <span id="val-damp" class="slider-val">120 kN·s/m</span>
+          </div>
+          <input id="sl-damp" type="range" min="40" max="280" value="120" step="5" />
+        </div>
+
+        <div class="panel-row-title" style="margin-top:2px;">
+          <span>Góc camera 3D</span>
+        </div>
+        <div class="cam-grid">
+          <button class="preset-btn active" data-cam="iso" type="button">Toàn cảnh</button>
+          <button class="preset-btn" data-cam="front" type="button">Mặt cắt</button>
+          <button class="preset-btn" data-cam="damper" type="button">Piston</button>
+        </div>
+
+        <button id="btn-reset" class="chip-btn" type="button" style="justify-content:center; border-radius:10px; margin-top:2px;">
+          ↺ Đặt lại thông số
+        </button>
+      </div>
+
+      <div class="hint-pill">Kéo chuột / chạm để xoay 3D · Cuộn để phóng to</div>
+
+      <!-- Bottom Telemetry Deck -->
+      <div class="telemetry glass">
+        <div>
+          <div class="kpi-strip">
+            <div class="kpi-item">
+              <span class="dot-cyan"></span>
+              <span>Vận tốc tháp</span>
+              <span id="kpi-vel" class="kpi-num cyan">0.14 m/s</span>
+            </div>
+            <div class="kpi-item">
+              <span class="dot-amber"></span>
+              <span>Lực phản hồi</span>
+              <span id="kpi-force" class="kpi-num amber">521 kN</span>
+              <span class="kpi-peak">đỉnh</span>
+            </div>
+          </div>
+          <canvas id="wave-canvas"></canvas>
+        </div>
+
+        <div class="heat-box">
+          <div class="heat-title">Nhiệt lượng dầu</div>
+          <div class="heat-sub">mỗi chu kỳ</div>
+          <div class="heat-meter-wrap">
+            <div class="heat-bar-bg">
+              <div id="heat-bar-fill" class="heat-bar-fill"></div>
+            </div>
+            <div class="heat-ticks">
+              <span>130</span>
+              <span>65</span>
+              <span>0 kJ</span>
+            </div>
+          </div>
+          <div id="heat-val" class="heat-val">38 kJ</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. STATE & PARAMETERS (2-DOF Coupled Taipei 101 + TMD Model)
+      // ============================================================
+      const state = {
+        running: true,
+        tmdEnabled: true,
+        portrait: false,
+        preset: 'typhoon',
+        forceScale: 1.0,
+        mTmdTons: 660,
+        cTmdKNsm: 120, // kN*s/m per effective mode
+
+        // Coupled 2-DOF coordinates (SI scaled for dramatic readability)
+        xT: 0.0, vT: 0.0,   // tower displacement (m), velocity (m/s)
+        xD: 0.0, vD: 0.0,   // damper relative displacement (m), velocity (m/s)
+        t: 0.0,
+
+        // Peak & thermal trackers
+        peakVel: 0.14,
+        peakForceKN: 521,
+        heatCycleKJ: 38,
+        heatAccumJ: 0,
+        prevVelSign: 1,
+        lastForceKN: 0,
+
+        // History ring buffer for oscilloscope
+        histLen: 220,
+        velHist: new Float32Array(220),
+        forceHist: new Float32Array(220),
+        histIdx: 0
+      };
+
+      // Fixed Taipei 101 structural modal parameters (T ≈ 6.8 s -> ω_n ≈ 0.924 rad/s)
+      const M_TOWER = 3.3e7;          // 33,000 t effective modal mass
+      const OMEGA_T = (2 * Math.PI) / 6.8;
+      const K_TOWER = M_TOWER * OMEGA_T * OMEGA_T;
+      const C_TOWER = 2 * 0.012 * M_TOWER * OMEGA_T; // 1.2% structural damping
+
+      const PRESETS = {
+        breeze:  { label: 'GIÓ NHẸ',   amp: 0.42, freqMul: 0.94, quake: false },
+        typhoon: { label: 'BÃO CẤP 12', amp: 1.0,  freqMul: 1.0,  quake: false },
+        quake:   { label: 'ĐỘNG ĐẤT',  amp: 1.45, freqMul: 1.18, quake: true }
+      };
+
+      // ============================================================
+      // 2. THREE.JS SCENE SETUP (Sparkling Architectural Showroom)
+      // ============================================================
+      const stageEl = document.getElementById('stage');
+      const canvas = document.getElementById('webgl-canvas');
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.22;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x06101f, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160);
+
+      // Orbit camera parameters (custom smooth controls)
+      const camCtrl = {
+        theta: 0.46,
+        phi: 1.32,
+        radius: 25.0,
+        targetTheta: 0.46,
+        targetPhi: 1.32,
+        targetRadius: 25.0,
+        targetY: -1.15,
+        targetLookY: -1.15,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      };
+
+      const CAM_PRESETS = {
+        iso:    { theta: 0.46, phi: 1.32, radius: 25.0, lookY: -1.15 },
+        front:  { theta: 0.0,  phi: 1.48, radius: 23.5, lookY: -0.95 },
+        damper: { theta: 0.58, phi: 1.38, radius: 13.0, lookY: -2.8 }
+      };
+
+      // Generate procedural brushed-gold laminated steel texture for the 660t sphere
+      function createGoldenSteelTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+        grad.addColorStop(0.0, '#f7c954');
+        grad.addColorStop(0.24, '#e0951d');
+        grad.addColorStop(0.5, '#f6be3d');
+        grad.addColorStop(0.76, '#c46f0c');
+        grad.addColorStop(1.0, '#783c05');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // 41 horizontal laminated steel plates (real Taipei 101 construction)
+        for (let i = 0; i < 41; i++) {
+          const y = (i / 41) * c.height;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,245,205,0.12)' : 'rgba(60,30,0,0.14)';
+          ctx.fillRect(0, y, c.width, c.height / 41);
+          ctx.fillStyle = 'rgba(45,20,0,0.34)';
+          ctx.fillRect(0, y, c.width, 1.6);
+        }
+
+        // Subtle brushed horizontal grain
+        for (let i = 0; i < 2400; i++) {
+          const y = Math.random() * c.height;
+          const x = Math.random() * c.width;
+          const w = 18 + Math.random() * 64;
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,220,0.08)' : 'rgba(40,18,0,0.06)';
+          ctx.fillRect(x, y, w, 1);
+        }
+
+        // Equatorial bolted seam highlight
+        ctx.fillStyle = '#3b240b';
+        ctx.fillRect(0, c.height / 2 - 4, c.width, 8);
+        for (let x = 12; x < c.width; x += 24) {
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.arc(x, c.height / 2, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createGridFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#071324';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.lineWidth = 2;
+        const step = 64;
+        for (let i = 0; i <= 512; i += step) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(10, 10);
+        return tex;
+      }
+
+      // Procedural environment reflection map for sparkling metallic highlights
+      function createSimpleEnvMap() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, '#9bd5ff');
+        g.addColorStop(0.28, '#ffe9b8');
+        g.addColorStop(0.5, '#1d3557');
+        g.addColorStop(0.75, '#0b182c');
+        g.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 256);
+
+        // Bright studio softbox strips
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(60, 28, 120, 22);
+        ctx.fillRect(320, 42, 130, 18);
+        ctx.fillStyle = '#ffe599';
+        ctx.fillRect(180, 96, 150, 14);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        return tex;
+      }
+
+      const envTex = createSimpleEnvMap();
+      scene.environment = envTex;
+
+      // Lighting rig (warm golden key + cool architectural cyan fill + rim light)
+      const hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x0b1628, 0.95);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff1cc, 2.3);
+      keyLight.position.set(10, 14, 12);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.near = 2;
+      keyLight.shadow.camera.far = 42;
+      keyLight.shadow.camera.left = -10;
+      keyLight.shadow.camera.right = 10;
+      keyLight.shadow.camera.top = 10;
+      keyLight.shadow.camera.bottom = -10;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const cyanRim = new THREE.DirectionalLight(0x38bdf8, 1.55);
+      cyanRim.position.set(-12, 6, -10);
+      scene.add(cyanRim);
+
+      const goldUnder = new THREE.PointLight(0xf59e0b, 2.2, 18);
+      goldUnder.position.set(0, -3.5, 2.2);
+      scene.add(goldUnder);
+
+      // Materials
+      const steelDarkMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        metalness: 0.82,
+        roughness: 0.3
+      });
+      const steelLightMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        metalness: 0.88,
+        roughness: 0.22
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        metalness: 0.96,
+        roughness: 0.1
+      });
+      const glassRailMat = new THREE.MeshPhysicalMaterial({
+        color: 0x7dd3fc,
+        metalness: 0.1,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.24
+      });
+      const cableMat = new THREE.MeshStandardMaterial({
+        color: 0xcbd5e1,
+        metalness: 0.9,
+        roughness: 0.28
+      });
+
+      // Floor / Atrium Deck
+      const floorGeo = new THREE.CircleGeometry(28, 64);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: createGridFloorTexture(),
+        metalness: 0.45,
+        roughness: 0.55
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -6.0;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Glowing concentric energy ripple ring on floor
+      const rippleMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.32,
+        side: THREE.DoubleSide
+      });
+      const rippleRing = new THREE.Mesh(new THREE.RingGeometry(3.4, 3.62, 64), rippleMat);
+      rippleRing.rotation.x = -Math.PI / 2;
+      rippleRing.position.y = -5.96;
+      scene.add(rippleRing);
+
+      // Static secondary ring
+      const baseRing = new THREE.Mesh(
+        new THREE.RingGeometry(4.65, 4.78, 64),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+      );
+      baseRing.rotation.x = -Math.PI / 2;
+      baseRing.position.y = -5.95;
+      scene.add(baseRing);
+
+      // ============================================================
+      // 3. TOWER ATRIUM FRAME (moves with tower sway xT)
+      // ============================================================
+      const atriumGroup = new THREE.Group();
+      scene.add(atriumGroup);
+
+      // Structural corner columns (4 thick vertical H-columns)
+      const colPositions = [
+        [-4.9, -4.2], [4.9, -4.2],
+        [-4.9,  4.2], [4.9,  4.2]
+      ];
+      colPositions.forEach(([x, z]) => {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.42, 12.2, 0.42), steelDarkMat);
+        col.position.set(x, 0.1, z);
+        col.castShadow = true;
+        col.receiveShadow = true;
+        atriumGroup.add(col);
+
+        // Glowing architectural edge strip on front/back columns
+        const strip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 11.4, 0.06),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+        );
+        strip.position.set(x + (x > 0 ? -0.22 : 0.22), 0.1, z + (z > 0 ? 0.22 : -0.22));
+        atriumGroup.add(strip);
+      });
+
+      // Horizontal ring beams & observation decks (cutaway open front)
+      [-5.6, -2.5, 5.95].forEach((y, idx) => {
+        const leftBeam = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 8.8), steelLightMat);
+        leftBeam.position.set(-4.9, y, 0);
+        atriumGroup.add(leftBeam);
+
+        const rightBeam = leftBeam.clone();
+        rightBeam.position.x = 4.9;
+        atriumGroup.add(rightBeam);
+
+        const backBeam = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.34, 0.36), steelLightMat);
+        backBeam.position.set(0, y, -4.2);
+        atriumGroup.add(backBeam);
+
+        if (idx === 2) {
+          // Top truss front beam supporting the cables
+          const frontTop = backBeam.clone();
+          frontTop.position.z = 4.2;
+          atriumGroup.add(frontTop);
+        }
+      });
+
+      // Upper suspension cross-bridge beams (pivot plane at y = 5.45)
+      const PIVOT_Y = 5.45;
+      [-1.55, 1.55].forEach((zOff) => {
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.46, 0.44), steelDarkMat);
+        bridge.position.set(0, PIVOT_Y, zOff);
+        bridge.castShadow = true;
+        atriumGroup.add(bridge);
+      });
+
+      // Subtle glass observation balconies (left & right walls)
+      [-4.6, 4.6].forEach((xSide) => {
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 7.6), glassRailMat);
+        glass.position.set(xSide, -1.6, 0);
+        atriumGroup.add(glass);
+      });
+
+      // Circular bumper stop ring under the sphere (real Taipei 101 bumper ring)
+      const bumperRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.45, 0.14, 16, 64),
+        steelLightMat
+      );
+      bumperRing.rotation.x = Math.PI / 2;
+      bumperRing.position.y = -3.75;
+      atriumGroup.add(bumperRing);
+
+      // Anchor pedestals for 8 RADIAL viscous oil dampers (360° omnidirectional, spaced every 45° like real Taipei 101)
+      const SPHERE_DROP = 6.35;
+      const DAMPER_COUNT = 8;
+      const ANCHOR_RADIUS = 3.85;
+      const CRADLE_RADIUS = 1.42;
+      const damperAnchorPts = [];
+      const damperLocalPts = [];
+      for (let i = 0; i < DAMPER_COUNT; i++) {
+        const angle = (i / DAMPER_COUNT) * Math.PI * 2 + Math.PI / 8;
+        const ax = Math.cos(angle) * ANCHOR_RADIUS;
+        const az = Math.sin(angle) * ANCHOR_RADIUS;
+        const pt = new THREE.Vector3(ax, -5.62, az);
+        damperAnchorPts.push(pt);
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.48, 0.54), steelDarkMat);
+        base.position.set(ax, -5.82, az);
+        base.rotation.y = -angle;
+        atriumGroup.add(base);
+
+        const pin = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), chromeMat);
+        pin.position.copy(pt);
+        atriumGroup.add(pin);
+
+        damperLocalPts.push(new THREE.Vector3(
+          Math.cos(angle) * CRADLE_RADIUS,
+          -SPHERE_DROP - 1.98,
+          Math.sin(angle) * CRADLE_RADIUS
+        ));
+      }
+
+      // Back X-bracing truss for structural depth
+      function addBeam(parent, p1, p2, radius, mat) {
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const len = dir.length();
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 8), mat);
+        mesh.position.copy(p1).addScaledVector(dir, 0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        parent.add(mesh);
+        return mesh;
+      }
+      addBeam(atriumGroup, new THREE.Vector3(-4.9, -5.5, -4.2), new THREE.Vector3(4.9, 5.7, -4.2), 0.08, steelDarkMat);
+      addBeam(atriumGroup, new THREE.Vector3(4.9, -5.5, -4.2), new THREE.Vector3(-4.9, 5.7, -4.2), 0.08, steelDarkMat);
+
+      // ============================================================
+      // 4. SUSPENDED 660t GOLDEN SPHERE & CRADLE
+      // ============================================================
+      const pendulumPivot = new THREE.Group();
+      pendulumPivot.position.set(0, PIVOT_Y, 0);
+      atriumGroup.add(pendulumPivot);
+
+      // SPHERE_DROP declared above
+      const SPHERE_RADIUS = 2.45; // represents Ø 5.5 m cleanly inside frame
+
+      const sphereGeo = new THREE.SphereGeometry(SPHERE_RADIUS, 64, 48);
+      const sphereMat = new THREE.MeshStandardMaterial({
+        map: createGoldenSteelTexture(),
+        metalness: 0.88,
+        roughness: 0.2,
+        emissive: 0x3b1f00,
+        emissiveIntensity: 0.22
+      });
+      const sphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
+      sphereMesh.position.set(0, -SPHERE_DROP, 0);
+      sphereMesh.castShadow = true;
+      sphereMesh.receiveShadow = true;
+      pendulumPivot.add(sphereMesh);
+
+      // Glowing golden halo ring around equator
+      const haloRing = new THREE.Mesh(
+        new THREE.TorusGeometry(SPHERE_RADIUS + 0.06, 0.045, 16, 72),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.72 })
+      );
+      haloRing.rotation.x = Math.PI / 2;
+      sphereMesh.add(haloRing);
+
+      // Lower cradle collar ring where dampers attach
+      const cradleRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.42, 0.14, 16, 48),
+        steelLightMat
+      );
+      cradleRing.rotation.x = Math.PI / 2;
+      cradleRing.position.set(0, -SPHERE_DROP - 1.98, 0);
+      pendulumPivot.add(cradleRing);
+
+      // 4 Main Braided Steel Suspension Cables — FIXED overhead girder brackets + dynamic taut cables
+      const CABLE_ANCHOR_Y = PIVOT_Y - 0.28; // bolted flush to underside of overhead bridge girders (y=5.45, h=0.46)
+      const cableDefs = [
+        { xTop: -2.28, zTop:  1.55, xEq: -2.56, zEq:  0.76 },
+        { xTop:  2.28, zTop:  1.55, xEq:  2.56, zEq:  0.76 },
+        { xTop: -2.28, zTop: -1.55, xEq: -2.56, zEq: -0.76 },
+        { xTop:  2.28, zTop: -1.55, xEq:  2.56, zEq: -0.76 }
+      ];
+
+      const dynamicCables = cableDefs.map((def) => {
+        // Fixed overhead anchor bracket bolted to the girder (never rotates away!)
+        const bracketGroup = new THREE.Group();
+        bracketGroup.position.set(def.xTop, PIVOT_Y, def.zTop);
+        atriumGroup.add(bracketGroup);
+
+        // Clamping saddle plate wrapping the girder
+        const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.54, 0.56), steelLightMat);
+        bracketGroup.add(saddle);
+
+        // Hanging clevis cheek plates
+        const cheekGeo = new THREE.BoxGeometry(0.12, 0.42, 0.42);
+        const leftCheek = new THREE.Mesh(cheekGeo, steelDarkMat);
+        leftCheek.position.set(-0.2, -0.32, 0);
+        bracketGroup.add(leftCheek);
+        const rightCheek = leftCheek.clone();
+        rightCheek.position.x = 0.2;
+        bracketGroup.add(rightCheek);
+
+        // Chrome pivot pin (exact center where cable attaches)
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.58, 16), chromeMat);
+        pin.rotation.z = Math.PI / 2;
+        pin.position.set(0, -0.34, 0);
+        bracketGroup.add(pin);
+
+        // Dynamic cable mesh updated every frame between fixed top pin and moving sphere lug
+        const cableMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 1.0, 12), cableMat);
+        atriumGroup.add(cableMesh);
+
+        // Moving lower lug attached to the swinging sphere side strap
+        const localLug = new THREE.Vector3(def.xEq, -SPHERE_DROP + 0.08, def.zEq);
+        const lugPin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.24, 14), chromeMat);
+        lugPin.rotation.z = Math.PI / 2;
+        lugPin.position.copy(localLug);
+        pendulumPivot.add(lugPin);
+
+        // Lower curved cradle strap connecting equatorial lug to lower damper collar ring
+        const pCradle = new THREE.Vector3(def.xEq * 0.45, -SPHERE_DROP - 1.98, def.zEq * 1.12);
+        addBeam(pendulumPivot, localLug, pCradle, 0.075, steelLightMat);
+
+        return {
+          fixedTop: new THREE.Vector3(def.xTop, PIVOT_Y - 0.34, def.zTop),
+          localLug,
+          cableMesh
+        };
+      });
+
+      // (damperLocalPts generated radially above for all 8 directions)
+
+      // Build 4 Telescoping Hydraulic Oil Dampers with glowing thermal oil cores
+      const dampers = damperAnchorPts.map((anchorPt, idx) => {
+        const group = new THREE.Group();
+        atriumGroup.add(group);
+
+        // Outer translucent cylinder sleeve
+        const barrelMat = new THREE.MeshPhysicalMaterial({
+          color: 0x1e293b,
+          metalness: 0.5,
+          roughness: 0.2,
+          transparent: true,
+          opacity: 0.56
+        });
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.9, 18), barrelMat);
+        group.add(barrel);
+
+        // Glowing internal oil core (changes amber -> crimson with heat)
+        const oilCoreMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.85,
+          roughness: 0.2,
+          metalness: 0.1
+        });
+        const oilCore = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.62, 14), oilCoreMat);
+        group.add(oilCore);
+
+        // Collar flanges
+        const collarMat = steelLightMat;
+        const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.13, 18), collarMat);
+        c1.position.y = 0.92;
+        group.add(c1);
+        const c2 = c1.clone();
+        c2.position.y = -0.92;
+        group.add(c2);
+
+        // Chrome piston rod extending to cradle
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.0, 16), chromeMat);
+        atriumGroup.add(rod);
+
+        return { anchorPt, localPt: damperLocalPts[idx], group, oilCoreMat, rod, prevLen: 2.8 };
+      });
+
+      // Dynamic Force Vector Arrows above sphere (cyan = velocity, amber = TMD force)
+      const velArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 3.65, 0.6), 1.5, 0x38bdf8, 0.42, 0.28);
+      const forceArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 2.95, 0.6), 1.5, 0xf59e0b, 0.42, 0.28);
+      atriumGroup.add(velArrow);
+      atriumGroup.add(forceArrow);
+
+      // Subtle floating sparkling particles (wind / ambient atrium motes)
+      const PARTICLE_COUNT = 220;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(PARTICLE_COUNT * 3);
+      const pSpeed = new Float32Array(PARTICLE_COUNT);
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 32;
+        pPos[i * 3 + 1] = Math.random() * 16 - 6;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 24;
+        pSpeed[i] = 0.03 + Math.random() * 0.09;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0x7dd3fc,
+        size: 0.11,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      // Reusable temp vectors
+      const tmpWorld = new THREE.Vector3();
+      const tmpDir = new THREE.Vector3();
+      const tmpUp = new THREE.Vector3(0, 1, 0);
+
+      // ============================================================
+      // 5. COUPLED 2-DOF RK4 SOLVER
+      // ============================================================
+      function getExcitationForce(time) {
+        const p = PRESETS[state.preset];
+        const w = OMEGA_T * p.freqMul;
+        const baseForce = 2.45e6 * p.amp * state.forceScale; // N modal wind force
+        if (p.quake) {
+          // Seismic pulse envelope + multi-harmonic excitation
+          const env = 0.55 + 0.45 * Math.sin(time * 0.55);
+          return baseForce * env * (0.75 * Math.sin(w * time) + 0.45 * Math.sin(1.92 * w * time));
+        }
+        return baseForce * (Math.sin(w * time) + 0.22 * Math.sin(2.05 * w * time + 0.8));
+      }
+
+      function derivs(y, time) {
+        // y = [xT, vT, xD, vD]
+        const xT = y[0], vT = y[1], xD = y[2], vD = y[3];
+        const mD = state.mTmdTons * 1000;
+        // Scale damping to realistic modal TMD damping ratio (~18–22% optimal)
+        const cD = state.cTmdKNsm * 1000 * 2.2;
+        const kD = mD * OMEGA_T * OMEGA_T * 0.96; // slightly detuned for broadband optimality
+        const Fw = getExcitationForce(time);
+
+        if (!state.tmdEnabled) {
+          const aT = (Fw - C_TOWER * vT - K_TOWER * xT) / M_TOWER;
+          return [vT, aT, 0, -vD * 6]; // damper locks smoothly
+        }
+
+        const fCouple = kD * xD + cD * vD; // force TMD exerts on tower
+        const aT = (Fw - C_TOWER * vT - K_TOWER * xT + fCouple) / M_TOWER;
+        const aD = (-fCouple / mD) - aT;
+        return [vT, aT, vD, aD];
+      }
+
+      function rk4Step(dt) {
+        const y = [state.xT, state.vT, state.xD, state.vD];
+        const k1 = derivs(y, state.t);
+        const y2 = y.map((val, i) => val + 0.5 * dt * k1[i]);
+        const k2 = derivs(y2, state.t + 0.5 * dt);
+        const y3 = y.map((val, i) => val + 0.5 * dt * k2[i]);
+        const k3 = derivs(y3, state.t + 0.5 * dt);
+        const y4 = y.map((val, i) => val + dt * k3[i]);
+        const k4 = derivs(y4, state.t + dt);
+
+        state.xT += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+        state.vT += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+        state.xD += (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+        state.vD += (dt / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
+        state.t += dt;
+
+        // Soft progressive bumper cushion to keep waveforms smooth
+        if (state.xD > 2.2) { state.xD = 2.2; state.vD *= 0.2; }
+        if (state.xD < -2.2) { state.xD = -2.2; state.vD *= 0.2; }
+
+        // Compute TMD damper force & thermal energy dissipation
+        const mD = state.mTmdTons * 1000;
+        const cD = state.cTmdKNsm * 1000 * 2.2;
+        const kD = mD * OMEGA_T * OMEGA_T * 0.96;
+        const forceN = state.tmdEnabled ? (kD * state.xD + cD * state.vD) : 0;
+        const forceKN = forceN / 1000;
+        state.lastForceKN = forceKN;
+
+        // Instantaneous dissipated power in oil: P = c * vD^2
+        const powerW = state.tmdEnabled ? cD * state.vD * state.vD : 0;
+        state.heatAccumJ += powerW * dt;
+
+        // Track half-cycle thermal update
+        const curSign = state.vT >= 0 ? 1 : -1;
+        if (curSign !== state.prevVelSign && state.t > 1.0) {
+          const cycleKJ = Math.min(130, (state.heatAccumJ / 1000) * 1.65);
+          state.heatCycleKJ = state.heatCycleKJ * 0.45 + cycleKJ * 0.55;
+          state.heatAccumJ = 0;
+          state.prevVelSign = curSign;
+        }
+
+        // Exponentially smooth peaks for readable HUD
+        state.peakVel = Math.max(state.peakVel * 0.996, Math.abs(state.vT));
+        state.peakForceKN = Math.max(state.peakForceKN * 0.996, Math.abs(forceKN));
+      }
+
+      // ============================================================
+      // 6. MINI TAIPEI 101 SVG BUILDER
+      // ============================================================
+      const towerBody = document.getElementById('tower-body');
+      const windArrows = document.getElementById('wind-arrows');
+      const towerTmdDot = document.getElementById('tower-tmd-dot');
+
+      function updateTowerSVG(swayNorm) {
+        // 8 iconic bamboo pagoda segments + spire
+        const segCount = 8;
+        let html = '';
+        for (let i = 0; i < segCount; i++) {
+          const frac = (i + 0.5) / segCount;
+          const yBot = 196 - i * 17;
+          const yTop = yBot - 16.2;
+          const swayBot = swayNorm * Math.pow(i / segCount, 1.55) * 12;
+          const swayTop = swayNorm * Math.pow((i + 1) / segCount, 1.55) * 12;
+          const wBot = 13.5 - i * 0.35;
+          const wTop = 16.2 - i * 0.35;
+          const p1 = `${40 - wBot + swayBot},${yBot}`;
+          const p2 = `${40 + wBot + swayBot},${yBot}`;
+          const p3 = `${40 + wTop + swayTop},${yTop}`;
+          const p4 = `${40 - wTop + swayTop},${yTop}`;
+          html += `<polygon points="${p1} ${p2} ${p3} ${p4}" fill="url(#towerGrad)" stroke="rgba(186,230,253,0.45)" stroke-width="0.7" />`;
+        }
+        // Tapered base & crown spire
+        html += `<rect x="21" y="196" width="38" height="14" rx="1.5" fill="rgba(14,165,233,0.55)" stroke="rgba(186,230,253,0.4)" stroke-width="0.7"/>`;
+        const topSway = swayNorm * 12;
+        html += `<line x1="${40 + topSway}" y1="60" x2="${40 + topSway * 1.15}" y2="20" stroke="#e0f2fe" stroke-width="2" />`;
+        towerBody.innerHTML = html;
+
+        // Place golden TMD dot inside segment 7 (floors 87-92)
+        const dotSway = swayNorm * Math.pow(7 / 8, 1.55) * 12 - (state.tmdEnabled ? state.xD * 2.2 : 0);
+        towerTmdDot.setAttribute('cx', (40 + dotSway).toFixed(2));
+        towerTmdDot.setAttribute('opacity', state.tmdEnabled ? '1' : '0.3');
+
+        // Animated wind arrows on left
+        const wLen = 8 + PRESETS[state.preset].amp * state.forceScale * 8;
+        let wHtml = '';
+        [68, 108, 148].forEach((y, idx) => {
+          const shift = ((state.t * 24 + idx * 7) % 14) - 4;
+          const x1 = 4 + shift * 0.45;
+          const x2 = Math.min(24, x1 + wLen * 0.55);
+          wHtml += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#38bdf8" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>`;
+          wHtml += `<polyline points="${x2 - 2.6},${y - 2.2} ${x2},${y} ${x2 - 2.6},${y + 2.2}" fill="none" stroke="#38bdf8" stroke-width="1.2"/>`;
+        });
+        windArrows.innerHTML = wHtml;
+      }
+
+      // ============================================================
+      // 7. OSCILLOSCOPE WAVE CANVAS
+      // ============================================================
+      const waveCanvas = document.getElementById('wave-canvas');
+      const waveCtx = waveCanvas.getContext('2d');
+
+      function resizeWaveCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = waveCanvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        waveCanvas.width = Math.round(rect.width * dpr);
+        waveCanvas.height = Math.round(rect.height * dpr);
+        waveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawWaveforms() {
+        const w = waveCanvas.clientWidth;
+        const h = waveCanvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        waveCtx.clearRect(0, 0, w, h);
+
+        const mid = h / 2;
+        // Center gridline
+        waveCtx.strokeStyle = 'rgba(148, 197, 255, 0.16)';
+        waveCtx.lineWidth = 1;
+        waveCtx.beginPath();
+        waveCtx.moveTo(0, mid);
+        waveCtx.lineTo(w, mid);
+        waveCtx.stroke();
+
+        const N = state.histLen;
+        const velScale = Math.max(0.18, state.peakVel * 1.18);
+        const forceScale = Math.max(300, state.peakForceKN * 1.18);
+
+        function plot(buf, scale, color, glow) {
+          waveCtx.save();
+          waveCtx.strokeStyle = color;
+          waveCtx.lineWidth = 2.2;
+          waveCtx.shadowColor = glow;
+          waveCtx.shadowBlur = 8;
+          waveCtx.beginPath();
+          let lastX = 0, lastY = mid;
+          for (let i = 0; i < N; i++) {
+            const idx = (state.histIdx + i) % N;
+            const norm = Math.max(-1, Math.min(1, buf[idx] / scale));
+            const x = (i / (N - 1)) * (w - 10);
+            const y = mid - norm * (h * 0.4);
+            if (i === 0) waveCtx.moveTo(x, y);
+            else waveCtx.lineTo(x, y);
+            lastX = x; lastY = y;
+          }
+          waveCtx.stroke();
+
+          // Glowing head dot
+          waveCtx.fillStyle = color;
+          waveCtx.beginPath();
+          waveCtx.arc(lastX, lastY, 3.6, 0, Math.PI * 2);
+          waveCtx.fill();
+          waveCtx.restore();
+        }
+
+        plot(state.velHist, velScale, '#38bdf8', 'rgba(56,189,248,0.8)');
+        plot(state.forceHist, forceScale, '#f59e0b', 'rgba(245,158,11,0.8)');
+      }
+
+      // ============================================================
+      // 8. INTERACTIONS & CONTROLS
+      // ============================================================
+      const elBtnTmd = document.getElementById('btn-tmd');
+      const elBtnPlay = document.getElementById('btn-play');
+      const elBtnPortrait = document.getElementById('btn-portrait');
+      const elBtnPanel = document.getElementById('btn-panel');
+      const elPanel = document.getElementById('controls-panel');
+      const elBtnReset = document.getElementById('btn-reset');
+
+      const elSlForce = document.getElementById('sl-force');
+      const elSlMass = document.getElementById('sl-mass');
+      const elSlDamp = document.getElementById('sl-damp');
+      const elValForce = document.getElementById('val-force');
+      const elValMass = document.getElementById('val-mass');
+      const elValDamp = document.getElementById('val-damp');
+      const elScenarioTag = document.getElementById('scenario-tag');
+
+      const elKpiVel = document.getElementById('kpi-vel');
+      const elKpiForce = document.getElementById('kpi-force');
+      const elTowerDisp = document.getElementById('tower-disp-val');
+      const elHeatFill = document.getElementById('heat-bar-fill');
+      const elHeatVal = document.getElementById('heat-val');
+
+      elBtnTmd.addEventListener('click', () => {
+        state.tmdEnabled = !state.tmdEnabled;
+        elBtnTmd.classList.toggle('active', state.tmdEnabled);
+        elBtnTmd.classList.toggle('tmd-off', !state.tmdEnabled);
+        elBtnTmd.innerHTML = state.tmdEnabled ? '<span>●</span> TMD: BẬT' : '<span>○</span> TMD: TẮT';
+      });
+
+      elBtnPlay.addEventListener('click', () => {
+        state.running = !state.running;
+        elBtnPlay.textContent = state.running ? '⏸ Tạm dừng' : '▶ Tiếp tục';
+      });
+
+      elBtnPortrait.addEventListener('click', () => {
+        state.portrait = !state.portrait;
+        stageEl.classList.toggle('portrait-mode', state.portrait);
+        elBtnPortrait.classList.toggle('active', state.portrait);
+        if (state.portrait) { elPanel.classList.add('collapsed'); elBtnPanel.classList.remove('active'); }
+        setTimeout(() => { handleResize(); resizeWaveCanvas(); }, 360);
+        handleResize();
+      });
+
+      function syncPanelForViewport() {
+        if (window.innerWidth <= 820 || state.portrait) {
+          elPanel.classList.add('collapsed');
+          elBtnPanel.classList.remove('active');
+        }
+      }
+      syncPanelForViewport();
+
+      elBtnPanel.addEventListener('click', () => {
+        const isCollapsed = elPanel.classList.toggle('collapsed');
+        elBtnPanel.classList.toggle('active', !isCollapsed);
+      });
+
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.preset = btn.dataset.preset;
+          elScenarioTag.textContent = PRESETS[state.preset].label;
+        });
+      });
+
+      document.querySelectorAll('[data-cam]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-cam]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const p = CAM_PRESETS[btn.dataset.cam];
+          camCtrl.targetTheta = p.theta;
+          camCtrl.targetPhi = p.phi;
+          camCtrl.targetRadius = p.radius;
+          camCtrl.targetLookY = p.lookY;
+        });
+      });
+
+      elSlForce.addEventListener('input', (e) => {
+        state.forceScale = Number(e.target.value) / 100;
+        elValForce.textContent = `${e.target.value}%`;
+      });
+      elSlMass.addEventListener('input', (e) => {
+        state.mTmdTons = Number(e.target.value);
+        elValMass.textContent = `${state.mTmdTons} t`;
+        // Scale sphere radius slightly with cube root of mass
+        const s = Math.cbrt(state.mTmdTons / 660);
+        sphereMesh.scale.set(s, s, s);
+      });
+      elSlDamp.addEventListener('input', (e) => {
+        state.cTmdKNsm = Number(e.target.value);
+        elValDamp.textContent = `${state.cTmdKNsm} kN·s/m`;
+      });
+
+      elBtnReset.addEventListener('click', () => {
+        state.tmdEnabled = true;
+        state.preset = 'typhoon';
+        state.forceScale = 1.0;
+        state.mTmdTons = 660;
+        state.cTmdKNsm = 120;
+        state.xT = 0; state.vT = 0; state.xD = 0; state.vD = 0;
+        state.peakVel = 0.14; state.peakForceKN = 521; state.heatCycleKJ = 38;
+        elSlForce.value = 100; elValForce.textContent = '100%';
+        elSlMass.value = 660; elValMass.textContent = '660 t'; sphereMesh.scale.set(1, 1, 1);
+        elSlDamp.value = 120; elValDamp.textContent = '120 kN·s/m';
+        elScenarioTag.textContent = PRESETS.typhoon.label;
+        elBtnTmd.classList.add('active'); elBtnTmd.classList.remove('tmd-off');
+        elBtnTmd.innerHTML = '<span>●</span> TMD: BẬT';
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === 'typhoon'));
+      });
+
+      // Mouse / Touch Orbit + Wheel Zoom
+      canvas.addEventListener('pointerdown', (e) => {
+        camCtrl.dragging = true;
+        camCtrl.lastX = e.clientX;
+        camCtrl.lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!camCtrl.dragging) return;
+        const dx = e.clientX - camCtrl.lastX;
+        const dy = e.clientY - camCtrl.lastY;
+        camCtrl.lastX = e.clientX;
+        camCtrl.lastY = e.clientY;
+        camCtrl.targetTheta -= dx * 0.0065;
+        camCtrl.targetPhi = Math.max(0.32, Math.min(1.62, camCtrl.targetPhi - dy * 0.0065));
+      });
+      canvas.addEventListener('pointerup', () => { camCtrl.dragging = false; });
+      canvas.addEventListener('pointercancel', () => { camCtrl.dragging = false; });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camCtrl.targetRadius = Math.max(8.5, Math.min(34, camCtrl.targetRadius + e.deltaY * 0.014));
+      }, { passive: false });
+
+      // Resize observer
+      function handleResize() {
+        const w = stageEl.clientWidth || window.innerWidth;
+        const h = stageEl.clientHeight || window.innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        resizeWaveCanvas();
+      }
+      window.addEventListener('resize', handleResize);
+      handleResize();
+
+      // Pre-warm physics slightly so the scene opens alive & rich
+      for (let i = 0; i < 380; i++) {
+        rk4Step(0.025);
+        if (i % 2 === 0) {
+          state.velHist[state.histIdx] = state.vT;
+          state.forceHist[state.histIdx] = state.lastForceKN;
+          state.histIdx = (state.histIdx + 1) % state.histLen;
+        }
+      }
+
+      // ============================================================
+      // 9. MAIN ANIMATION LOOP
+      // ============================================================
+      let lastTime = performance.now();
+      let sampleAccum = 0;
+      let uiAccum = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dtRaw = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (state.running) {
+          const substeps = 4;
+          const subDt = (dtRaw * 1.45) / substeps; // slight real-time speedup for crisp visual sway
+          for (let i = 0; i < substeps; i++) rk4Step(subDt);
+
+          sampleAccum += dtRaw;
+          if (sampleAccum >= 0.032) {
+            sampleAccum = 0;
+            state.velHist[state.histIdx] = state.vT;
+            state.forceHist[state.histIdx] = state.lastForceKN;
+            state.histIdx = (state.histIdx + 1) % state.histLen;
+          }
+        }
+
+        // Map physical displacements to readable 3D atrium swing
+        const visualTowerX = Math.max(-2.1, Math.min(2.1, state.xT * 2.1));
+        // Secondary cross-axis sway (Z) so sphere traces a real 3D omnidirectional orbit
+        const crossPhase = state.preset === 'quake' ? 1.18 : 0.72;
+        const crossAmp = state.tmdEnabled ? (state.preset === 'quake' ? 0.13 : 0.085) : 0.02;
+        const visualTowerZ = Math.sin(state.t * OMEGA_T * crossPhase) * crossAmp * 2.6 * state.forceScale;
+        const visualPendAngleZ = Math.max(-0.27, Math.min(0.27, Math.asin(Math.max(-0.85, Math.min(0.85, state.xD * 0.24)))));
+        const visualPendAngleX = Math.sin(state.t * OMEGA_T * crossPhase + 1.1) * crossAmp * state.forceScale;
+
+        atriumGroup.position.x = visualTowerX;
+        atriumGroup.position.z = visualTowerZ;
+        pendulumPivot.rotation.z = visualPendAngleZ;
+        pendulumPivot.rotation.x = visualPendAngleX;
+
+        // Subtle golden sheen rotation on sphere
+        sphereMesh.rotation.y += state.running ? dtRaw * 0.08 : 0;
+
+        // Update 4 suspension cables (pinned to fixed overhead girder brackets) & 8 radial hydraulic oil dampers
+        pendulumPivot.updateMatrixWorld(true);
+
+        dynamicCables.forEach((c) => {
+          tmpWorld.copy(c.localLug);
+          pendulumPivot.localToWorld(tmpWorld);
+          atriumGroup.worldToLocal(tmpWorld);
+
+          tmpDir.subVectors(tmpWorld, c.fixedTop);
+          const dist = Math.max(0.5, tmpDir.length());
+          const dirNorm = tmpDir.clone().normalize();
+          c.cableMesh.scale.set(1, dist, 1);
+          c.cableMesh.position.copy(c.fixedTop).addScaledVector(dirNorm, dist * 0.5);
+          c.cableMesh.quaternion.setFromUnitVectors(tmpUp, dirNorm);
+        });
+        const heatRatio = Math.max(0.08, Math.min(1, state.heatCycleKJ / 130));
+        const oilColor = new THREE.Color().setHSL(0.11 - heatRatio * 0.1, 0.96, 0.52);
+
+        dampers.forEach((d) => {
+          tmpWorld.copy(d.localPt);
+          pendulumPivot.localToWorld(tmpWorld);
+          atriumGroup.worldToLocal(tmpWorld);
+
+          tmpDir.subVectors(tmpWorld, d.anchorPt);
+          const dist = Math.max(0.5, tmpDir.length());
+          const dirNorm = tmpDir.clone().normalize();
+
+          // Barrel anchored near base
+          d.group.position.copy(d.anchorPt).addScaledVector(dirNorm, 1.08);
+          d.group.quaternion.setFromUnitVectors(tmpUp, dirNorm);
+
+          // Each radial piston glows individually based on its own compression/extension rate
+          const deltaLen = Math.abs(dist - d.prevLen);
+          d.prevLen = dist;
+          const localHeat = Math.min(1, heatRatio * 0.65 + deltaLen * 28);
+          const dColor = new THREE.Color().setHSL(0.11 - localHeat * 0.1, 0.96, 0.52);
+          d.oilCoreMat.color.copy(dColor);
+          d.oilCoreMat.emissive.copy(dColor);
+          d.oilCoreMat.emissiveIntensity = state.tmdEnabled ? (0.35 + localHeat * 1.65) : 0.12;
+
+          // Chrome rod bridges cylinder to cradle
+          d.rod.scale.set(1, dist, 1);
+          d.rod.position.copy(d.anchorPt).addScaledVector(dirNorm, dist * 0.5);
+          d.rod.quaternion.setFromUnitVectors(tmpUp, dirNorm);
+        });
+
+        // Force & velocity glowing arrows
+        const vMag = Math.min(3.4, Math.abs(state.vT) * 7.2);
+        velArrow.visible = vMag > 0.18;
+        if (velArrow.visible) {
+          velArrow.setDirection(new THREE.Vector3(state.vT >= 0 ? 1 : -1, 0, 0));
+          velArrow.setLength(vMag, 0.45, 0.28);
+        }
+
+        const fMag = state.tmdEnabled ? Math.min(3.4, Math.abs(state.lastForceKN) / 220) : 0;
+        forceArrow.visible = fMag > 0.18;
+        if (forceArrow.visible) {
+          forceArrow.setDirection(new THREE.Vector3(state.lastForceKN >= 0 ? 1 : -1, 0, 0));
+          forceArrow.setLength(fMag, 0.45, 0.28);
+        }
+
+        // Dynamic under-glow & floor energy ripple
+        const energyPulse = state.tmdEnabled ? Math.min(1, Math.abs(state.vD) * 1.65) : 0;
+        goldUnder.intensity = 1.6 + heatRatio * 2.2 + energyPulse * 1.4;
+        rippleRing.scale.setScalar(1 + energyPulse * 0.42);
+        rippleMat.opacity = 0.14 + energyPulse * 0.42;
+
+        // Animate wind particles
+        const posAttr = pGeo.getAttribute('position');
+        const windSpeed = (0.35 + PRESETS[state.preset].amp * state.forceScale) * (state.running ? 1 : 0.1);
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          let x = posAttr.getX(i) + pSpeed[i] * windSpeed * 1.2;
+          if (x > 16) x = -16;
+          posAttr.setX(i, x);
+        }
+        posAttr.needsUpdate = true;
+
+        // Smooth camera damping
+        camCtrl.theta += (camCtrl.targetTheta - camCtrl.theta) * 0.08;
+        camCtrl.phi += (camCtrl.targetPhi - camCtrl.phi) * 0.08;
+        camCtrl.radius += (camCtrl.targetRadius - camCtrl.radius) * 0.08;
+        camCtrl.targetY += (camCtrl.targetLookY - camCtrl.targetY) * 0.08;
+
+        // Auto-fit camera distance on narrow mobile / 9:16 portrait viewports
+        const aspect = camera.aspect || 1;
+        const effRadius = aspect < 1 ? camCtrl.radius * Math.min(1.88, 1.02 / Math.max(0.52, aspect)) : camCtrl.radius;
+        const effLookY = aspect < 1 ? camCtrl.targetY - 0.55 : camCtrl.targetY;
+
+        // Very subtle cinematic breathing when idle
+        const breathe = camCtrl.dragging ? 0 : Math.sin(now * 0.00028) * 0.04;
+        camera.position.set(
+          effRadius * Math.sin(camCtrl.phi) * Math.sin(camCtrl.theta + breathe),
+          effLookY + effRadius * Math.cos(camCtrl.phi),
+          effRadius * Math.sin(camCtrl.phi) * Math.cos(camCtrl.theta + breathe)
+        );
+        camera.lookAt(0, effLookY, 0);
+
+        renderer.render(scene, camera);
+
+        // Update UI readouts at ~20 Hz for crisp performance
+        uiAccum += dtRaw;
+        if (uiAccum >= 0.05) {
+          uiAccum = 0;
+          elKpiVel.textContent = `${state.peakVel.toFixed(2)} m/s`;
+          elKpiForce.textContent = state.tmdEnabled ? `${Math.round(state.peakForceKN)} kN` : '0 kN';
+          elTowerDisp.textContent = `${(Math.abs(state.xT) * 100).toFixed(1)} cm`;
+          const pct = Math.max(4, Math.min(100, (state.heatCycleKJ / 130) * 100));
+          elHeatFill.style.height = `${pct.toFixed(1)}%`;
+          elHeatVal.textContent = `${Math.round(state.heatCycleKJ)} kJ`;
+          updateTowerSVG(Math.max(-1, Math.min(1, state.xT * 1.45)));
+          drawWaveforms();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
